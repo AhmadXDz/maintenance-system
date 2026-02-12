@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { login, getMe, logout, getAllUsers, createUser, toggleUserStatus, refreshToken, register, changePassword } from '../controllers/authController';
+import { login, getMe, logout, getAllUsers, createUser, toggleUserStatus, refreshToken, register, changePassword, deleteUser } from '../controllers/authController';
 import { auth, roleCheck } from '../middleware/auth';
 import { loginLimiter } from '../middleware/rateLimiters';
 import { validate } from '../middleware/validate';
@@ -33,5 +33,8 @@ router.post('/users', auth, roleCheck('ADMIN'), validate(createUserSchema), crea
 
 // PATCH /api/auth/users/:id/toggle-status - تفعيل/تعطيل مستخدم (للمسؤول)
 router.patch('/users/:id/toggle-status', auth, roleCheck('ADMIN'), toggleUserStatus);
+
+// DELETE /api/auth/users/:id - حذف مستخدم (للمسؤول)
+router.delete('/users/:id', auth, roleCheck('ADMIN'), deleteUser);
 
 export default router;

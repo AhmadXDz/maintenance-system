@@ -38,7 +38,8 @@ import {
     Person,
     AdminPanelSettings,
     Warning,
-    Search
+    Search,
+    Delete
 } from '@mui/icons-material';
 import { useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -107,6 +108,10 @@ const UserManagement = () => {
         message: '',
         severity: 'info',
     });
+    const [deleteConfirm, setDeleteConfirm] = useState<{ open: boolean; user: User | null }>({
+        open: false,
+        user: null,
+    });
 
 
     const fetchUsers = async () => {
@@ -149,6 +154,31 @@ const UserManagement = () => {
                 message: 'فشل في تحديث حالة المستخدم',
                 severity: 'error'
             });
+        }
+    };
+
+    const handleDeleteUser = async () => {
+        if (!deleteConfirm.user) return;
+        
+        try {
+            setSaving(true);
+            await api.delete(`/auth/users/${deleteConfirm.user.id}`);
+            setSnackbar({
+                open: true,
+                message: 'تم حذف المستخدم بنجاح',
+                severity: 'success'
+            });
+            setDeleteConfirm({ open: false, user: null });
+            fetchUsers();
+        } catch (err) {
+            const error = err as { response?: { data?: { message?: string } } };
+            setSnackbar({
+                open: true,
+                message: error.response?.data?.message || 'فشل في حذف المستخدم',
+                severity: 'error'
+            });
+        } finally {
+            setSaving(false);
         }
     };
 
@@ -437,7 +467,7 @@ const UserManagement = () => {
                                                         sx={{ fontWeight: 600, borderRadius: '8px' }}
                                                     />
                                                 </TableCell>
-                                                <TableCell align="center">
+                                                 <TableCell align="center">
                                                     {isProtectedAccount(user.username) ? (
                                                         <Tooltip title="حساب محمي">
                                                             <span>
@@ -445,20 +475,40 @@ const UserManagement = () => {
                                                             </span>
                                                         </Tooltip>
                                                     ) : (
-                                                         <Tooltip title={user.isActive ? 'تعطيل الحساب' : 'تفعيل الحساب'}>
-                                                            <IconButton 
-                                                                onClick={() => handleToggleStatus(user)}
-                                                                color={user.isActive ? 'error' : 'success'}
-                                                                sx={{ 
-                                                                    bgcolor: user.isActive ? 'error.light' : 'success.light',
-                                                                    color: user.isActive ? 'error.dark' : 'success.dark',
-                                                                    '&:hover': { bgcolor: user.isActive ? 'error.main' : 'success.main', color: 'white' },
-                                                                    borderRadius: '8px'
-                                                                }}
-                                                            >
-                                                                {user.isActive ? <Block fontSize="small" /> : <CheckCircle fontSize="small" />}
-                                                            </IconButton>
-                                                        </Tooltip>
+                                                        <Box display="flex" justifyContent="center">
+                                                            <Tooltip title={user.isActive ? 'تعطيل الحساب' : 'تفعيل الحساب'}>
+                                                                <IconButton 
+                                                                    onClick={() => handleToggleStatus(user)}
+                                                                    color={user.isActive ? 'error' : 'success'}
+                                                                    sx={{ 
+                                                                        bgcolor: user.isActive ? 'error.light' : 'success.light',
+                                                                        color: user.isActive ? 'error.dark' : 'success.dark',
+                                                                        '&:hover': { bgcolor: user.isActive ? 'error.main' : 'success.main', color: 'white' },
+                                                                        borderRadius: '8px'
+                                                                    }}
+                                                                >
+                                                                    {user.isActive ? <Block fontSize="small" /> : <CheckCircle fontSize="small" />}
+                                                                </IconButton>
+                                                            </Tooltip>
+                                                            
+                                                            <Tooltip title="حذف المستخدم">
+                                                                <IconButton 
+                                                                    onClick={(e) => {
+                                                                        e.stopPropagation();
+                                                                        setDeleteConfirm({ open: true, user });
+                                                                    }}
+                                                                    sx={{ 
+                                                                        ml: 1,
+                                                                        bgcolor: 'grey.100',
+                                                                        color: 'error.main',
+                                                                        '&:hover': { bgcolor: 'error.main', color: 'white' },
+                                                                        borderRadius: '8px'
+                                                                    }}
+                                                                >
+                                                                    <Delete fontSize="small" />
+                                                                </IconButton>
+                                                            </Tooltip>
+                                                        </Box>
                                                     )}
                                                 </TableCell>
                                             </TableRow>
@@ -580,6 +630,43 @@ const UserManagement = () => {
                     {snackbar.message}
                 </Alert>
         </Snackbar>
+
+        {/* Dialog - تأكيد الحذف */}
+        <Dialog
+            open={deleteConfirm.open}
+            onClose={() => !saving && setDeleteConfirm({ open: false, user: null })}
+            PaperProps={{ sx: { borderRadius: '20px' } }}
+        >
+            <DialogTitle sx={{ fontWeight: 800, color: 'error.main', display: 'flex', alignItems: 'center', gap: 1 }}>
+                <Warning /> تأكيد حذف المستخدم
+            </DialogTitle>
+            <DialogContent>
+                <Typography>
+                    هل أنت متأكد من رغبتك في حذف المستخدم <strong>{deleteConfirm.user?.fullName}</strong> (@{deleteConfirm.user?.username}) نهائياً؟
+                </Typography>
+                <Typography variant="body2" color="error" sx={{ mt: 2, fontWeight: 600 }}>
+                    تحذير: هذا الإجراء سيقوم بحذف جميع البيانات المرتبطة بهذا المستخدم ولا يمكن التراجع عنه.
+                </Typography>
+            </DialogContent>
+            <DialogActions sx={{ p: 3 }}>
+                <Button 
+                    onClick={() => setDeleteConfirm({ open: false, user: null })} 
+                    disabled={saving}
+                    sx={{ borderRadius: '12px', fontWeight: 'bold' }}
+                >
+                    إلغاء
+                </Button>
+                <Button 
+                    variant="contained" 
+                    color="error" 
+                    onClick={handleDeleteUser}
+                    disabled={saving}
+                    sx={{ borderRadius: '12px', px: 3, fontWeight: 'bold' }}
+                >
+                    {saving ? <CircularProgress size={24} color="inherit" /> : 'حذف نهائي'}
+                </Button>
+            </DialogActions>
+        </Dialog>
         </PageContainer>
     );
 };

@@ -392,3 +392,37 @@ export const changePassword = async (req: AuthRequest, res: Response, next: Next
         next(error);
     }
 };
+
+// حذف مستخدم (للمسؤول)
+export const deleteUser = async (req: AuthRequest, res: Response, next: NextFunction) => {
+    try {
+        const { id } = req.params;
+
+        const user = await prisma.user.findUnique({
+            where: { id: id as string },
+            select: { username: true }
+        });
+
+        if (!user) {
+            throw new NotFoundError('المستخدم غير موجود');
+        }
+
+        // منع حذف الحسابات الأساسية
+        if (['admin', 'employee'].includes(user.username.toLowerCase())) {
+            throw new ForbiddenError('لا يمكن حذف الحسابات الأساسية للنظام');
+        }
+
+        // الحذف سيتم بشكل تسلسلي (Cascade) من Prisma للتعليقات والتوكنز وغيرها بناءً على Schema
+        // السكيمة الحالية لديها onDelete: Cascade للـ RefreshTokens والـ Notifications والـ Comments
+        await prisma.user.delete({
+            where: { id: id as string },
+        });
+
+        res.json({
+            success: true,
+            message: 'تم حذف المستخدم وجميع بياناته المرتبطة بنجاح',
+        });
+    } catch (error) {
+        next(error);
+    }
+};

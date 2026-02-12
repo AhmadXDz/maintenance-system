@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Box, Container, Fab } from '@mui/material';
+import { Box, Container, Fab, Typography } from '@mui/material';
 import { Menu as MenuIcon } from '@mui/icons-material';
 import HospitalHeader from './HospitalHeader';
 import Sidebar from './Sidebar';
@@ -54,14 +54,15 @@ const PageContainer: React.FC<PageContainerProps> = ({
             flexDirection: 'column',
             minHeight: 'calc(100vh - 80px)',
             transition: 'margin 0.3s ease',
+            p: { xs: 2, sm: 3, md: 4 }, // Added responsive padding to main content area
           }}
         >
           <Container
             maxWidth={maxWidth}
             sx={{
               flex: 1,
-              py: 4,
-              px: { xs: 2, sm: 3, md: 4 },
+              mb: { xs: 4, md: 6 }, // Add space between content and footer
+              // Removed py and px from Container as padding is now on the main Box
             }}
           >
             {children}
@@ -71,40 +72,74 @@ const PageContainer: React.FC<PageContainerProps> = ({
           <Box
             component="footer"
             sx={{
-              py: 3,
-              px: 4,
+              py: { xs: 3, md: 4 },
+              px: 2,
               mt: 'auto',
-              borderTop: '1px solid',
-              borderColor: 'divider',
-              background: 'linear-gradient(180deg, #ffffff 0%, #f9fafb 100%)',
+              display: 'flex',
+              flexDirection: 'column',
+              alignItems: 'center',
+              gap: 2,
             }}
           >
             <Box
               sx={{
+                width: '100%',
+                maxWidth: '900px',
+                p: { xs: 2.5, md: 3 },
+                borderRadius: '24px',
+                background: 'rgba(255, 255, 255, 0.5)',
+                backdropFilter: 'blur(10px)',
+                border: '1px solid rgba(229, 231, 235, 0.5)',
                 display: 'flex',
+                flexDirection: { xs: 'column', md: 'row' },
                 justifyContent: 'space-between',
                 alignItems: 'center',
-                flexWrap: 'wrap',
                 gap: 2,
               }}
             >
-              <Box>
-                <Box sx={{ fontWeight: 700, color: 'primary.main', mb: 0.5 }}>
+              <Box sx={{ textAlign: { xs: 'center', md: 'right' } }}>
+                <Typography 
+                    variant="subtitle2" 
+                    sx={{ 
+                        fontWeight: 800, 
+                        color: 'primary.dark', 
+                        fontSize: '0.95rem',
+                        letterSpacing: -0.2
+                    }}
+                >
                   المستشفى الأهلي - الخليل
-                </Box>
-                <Box sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
-                  دائرة الهندسة والصيانة | جمعية أصدقاء المريض
-                </Box>
+                </Typography>
+                <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 600, opacity: 0.8 }}>
+                  دائرة الهندسة والصيانة
+                </Typography>
               </Box>
-              <Box sx={{ textAlign: { xs: 'left', sm: 'right' } }}>
-                <Box sx={{ fontSize: '0.875rem', color: 'text.secondary', mb: 0.5 }}>
-                  📞 +970-2-229-2247
-                </Box>
-                <Box sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
-                  📧 info@ahli.org | 🌐 www.ahli.org
-                </Box>
+
+              <Box 
+                sx={{ 
+                  display: 'flex', 
+                  gap: { xs: 2, md: 3 }, 
+                  flexWrap: 'wrap', 
+                  justifyContent: 'center'
+                }}
+              >
+                {[
+                  { icon: '📞', text: '+970-2-229-247' },
+                  { icon: '📧', text: 'info@ahli.org' },
+                  { icon: '🌐', text: 'ahli.org' }
+                ].map((item, i) => (
+                  <Box key={i} sx={{ display: 'flex', alignItems: 'center', gap: 0.8 }}>
+                    <Typography sx={{ fontSize: '1rem', filter: 'grayscale(0.5)' }}>{item.icon}</Typography>
+                    <Typography sx={{ fontWeight: 600, fontSize: '0.75rem', color: 'text.secondary' }}>
+                      {item.text}
+                    </Typography>
+                  </Box>
+                ))}
               </Box>
             </Box>
+            
+            <Typography variant="caption" sx={{ color: 'text.disabled', fontWeight: 600, fontSize: '0.65rem' }}>
+              &copy; {new Date().getFullYear()} جميع الحقوق محفوظة للدائرة الهندسية
+            </Typography>
           </Box>
         </Box>
       </Box>
@@ -117,7 +152,7 @@ const PageContainer: React.FC<PageContainerProps> = ({
           onClick={handleSidebarToggle}
           sx={{
             position: 'fixed',
-            bottom: 24,
+            bottom: { xs: 32, sm: 24 }, // Slightly higher on mobile to avoid overlap
             left: 24,
             zIndex: 1200,
             boxShadow: '0 4px 16px rgba(5, 150, 105, 0.3)',

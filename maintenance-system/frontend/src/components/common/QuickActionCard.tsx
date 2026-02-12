@@ -1,6 +1,7 @@
-import { Box, Card, CardContent, Typography, alpha } from '@mui/material';
+import { Box, Card, CardContent, Typography, alpha, useMediaQuery, useTheme } from '@mui/material';
 import { type ReactNode } from 'react';
 import { motion } from 'framer-motion';
+import { ChevronLeft } from '@mui/icons-material';
 
 interface QuickActionCardProps {
     title: string;
@@ -19,6 +20,97 @@ const QuickActionCard = ({
     color = '#2563EB',
     badge 
 }: QuickActionCardProps) => {
+    const theme = useTheme();
+    const isMobile = useMediaQuery(theme.breakpoints.down('sm'));
+
+    // Mobile: Compact horizontal list-item style
+    if (isMobile) {
+        return (
+            <motion.div whileTap={{ scale: 0.97 }} transition={{ duration: 0.15 }}>
+                <Card
+                    onClick={onClick}
+                    sx={{
+                        cursor: 'pointer',
+                        borderRadius: '14px',
+                        border: '1px solid',
+                        borderColor: alpha(color, 0.12),
+                        background: '#ffffff',
+                        boxShadow: `0 2px 8px ${alpha(color, 0.06)}`,
+                        position: 'relative',
+                        overflow: 'visible',
+                        '&:active': {
+                            bgcolor: alpha(color, 0.04),
+                        }
+                    }}
+                >
+                    {badge !== undefined && badge > 0 && (
+                        <Box
+                            sx={{
+                                position: 'absolute',
+                                top: -6,
+                                right: -6,
+                                bgcolor: 'error.main',
+                                color: 'white',
+                                borderRadius: '50%',
+                                width: 22,
+                                height: 22,
+                                display: 'flex',
+                                alignItems: 'center',
+                                justifyContent: 'center',
+                                fontWeight: 'bold',
+                                fontSize: '0.65rem',
+                                boxShadow: '0 2px 6px rgba(0,0,0,0.15)',
+                                zIndex: 1
+                            }}
+                        >
+                            {badge > 99 ? '99+' : badge}
+                        </Box>
+                    )}
+                    <CardContent sx={{ p: '12px 14px !important' }}>
+                        <Box display="flex" alignItems="center" gap={1.5}>
+                            {/* Compact icon */}
+                            <Box
+                                sx={{
+                                    width: 42,
+                                    height: 42,
+                                    borderRadius: '12px',
+                                    bgcolor: alpha(color, 0.1),
+                                    display: 'flex',
+                                    alignItems: 'center',
+                                    justifyContent: 'center',
+                                    color: color,
+                                    flexShrink: 0,
+                                    '& svg': { fontSize: 22 }
+                                }}
+                            >
+                                {icon}
+                            </Box>
+                            {/* Text */}
+                            <Box flex={1} minWidth={0}>
+                                <Typography 
+                                    fontWeight="700" 
+                                    sx={{ fontSize: '0.9rem', lineHeight: 1.3, color: 'text.primary' }}
+                                >
+                                    {title}
+                                </Typography>
+                                <Typography 
+                                    color="text.secondary"
+                                    sx={{ fontSize: '0.75rem', lineHeight: 1.3, mt: 0.25 }}
+                                    noWrap
+                                >
+                                    {description}
+                                </Typography>
+                            </Box>
+                            {/* Arrow indicator */}
+                            <ChevronLeft sx={{ color: alpha(color, 0.4), fontSize: 20, flexShrink: 0 }} />
+                        </Box>
+                    </CardContent>
+                </Card>
+            </motion.div>
+        );
+    }
+
+    // Desktop/Tablet: Full vertical card
     return (
         <motion.div
             whileHover={{ scale: 1.02, y: -4 }}
@@ -89,9 +181,7 @@ const QuickActionCard = ({
                             mb: 2.5,
                             color: color,
                             transition: 'all 0.3s ease',
-                            '& svg': {
-                                fontSize: 32
-                            }
+                            '& svg': { fontSize: 32 }
                         }}
                     >
                         {icon}
@@ -100,14 +190,14 @@ const QuickActionCard = ({
                         variant="h6" 
                         fontWeight="700" 
                         gutterBottom
-                        sx={{ color: 'text.primary' }}
+                        sx={{ color: 'text.primary', fontSize: '1.25rem' }}
                     >
                         {title}
                     </Typography>
                     <Typography 
                         variant="body2" 
                         color="text.secondary"
-                        sx={{ lineHeight: 1.6 }}
+                        sx={{ lineHeight: 1.6, fontSize: '0.875rem' }}
                     >
                         {description}
                     </Typography>

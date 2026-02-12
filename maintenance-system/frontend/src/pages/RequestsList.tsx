@@ -19,7 +19,16 @@ import {
     MenuItem,
     FormControl,
     InputLabel,
-    Grid
+    Grid,
+    useMediaQuery,
+    useTheme,
+    Card,
+    CardContent,
+    Stack,
+    Dialog,
+    DialogTitle,
+    DialogContent,
+    DialogActions
 } from '@mui/material';
 import { 
     Visibility, 
@@ -36,6 +45,8 @@ import { formatDate } from '../utils/formatUtils';
 
 const RequestsList = () => {
     const navigate = useNavigate();
+    const theme = useTheme();
+    const isMobile = useMediaQuery(theme.breakpoints.down('sm'));
     const [requests, setRequests] = useState<Request[]>([]);
     const [searchQuery, setSearchQuery] = useState('');
     const [loading, setLoading] = useState(true);
@@ -81,26 +92,26 @@ const RequestsList = () => {
     return (
         <PageContainer maxWidth="lg">
             <PageTransition>
-                <Box mb={4} display="flex" alignItems="center" gap={2}>
+                <Box mb={{ xs: 3, sm: 4 }} display="flex" alignItems="center" gap={2}>
                     <IconButton 
                         onClick={() => navigate('/')} 
                         sx={{ 
                             bgcolor: 'white', 
                             boxShadow: '0 4px 12px rgba(0,0,0,0.05)',
-                            '&:hover': { bgcolor: 'grey.50' } 
+                            '&:hover': { bgcolor: 'grey.50' },
                         }}
                     >
                         <ArrowForward />
                     </IconButton>
                     <Box>
-                        <Typography variant="h4" fontWeight="800" color="primary.main">طلبات الصيانة</Typography>
-                        <Typography variant="body2" color="text.secondary">إدارة ومتابعة كافة طلبات الصيانة في النظام</Typography>
+                        <Typography variant="h4" fontWeight="800" color="primary.main" sx={{ fontSize: { xs: '1.25rem', sm: '2rem', md: '2.125rem' } }}>طلبات الصيانة</Typography>
+                        <Typography variant="body2" color="text.secondary" sx={{ fontSize: { xs: '0.8rem', sm: '0.875rem' } }}>إدارة ومتابعة كافة الطلبات</Typography>
                     </Box>
                 </Box>
 
-                <Paper sx={{ borderRadius: '24px', overflow: 'hidden', boxShadow: '0 4px 20px rgba(0,0,0,0.05)' }}>
+                <Paper sx={{ borderRadius: { xs: '16px', sm: '20px', md: '24px' }, overflow: 'hidden', boxShadow: '0 4px 20px rgba(0,0,0,0.05)' }}>
                     {/* Toolbar */}
-                    <Box p={3} bgcolor="grey.50" borderBottom="1px solid" borderColor="divider" display="flex" gap={2}>
+                    <Box p={{ xs: 2, sm: 2.5, md: 3 }} bgcolor="grey.50" borderBottom="1px solid" borderColor="divider" display="flex" flexDirection={{ xs: 'column', sm: 'row' }} gap={2}>
                         <TextField
                             placeholder="بحث برقم الطلب، العنوان، أو الموقع..."
                             size="small"
@@ -117,32 +128,87 @@ const RequestsList = () => {
                             }}
                         />
                         <Button 
-                            variant={filterAnchorEl || statusFilter !== 'ALL' || priorityFilter !== 'ALL' ? "contained" : "outlined"} 
+                            variant={statusFilter !== 'ALL' || priorityFilter !== 'ALL' ? "contained" : "outlined"} 
                             startIcon={<FilterList />} 
                             onClick={handleFilterClick}
-                            sx={{ borderRadius: '12px', minWidth: 100 }}
+                            fullWidth={isMobile}
+                            sx={{ borderRadius: '12px', minWidth: { xs: '100%', sm: 100 } }}
                         >
                             تصفية
                         </Button>
-                        <Popover
-                            open={Boolean(filterAnchorEl)}
-                            anchorEl={filterAnchorEl}
-                            onClose={handleFilterClose}
-                            anchorOrigin={{
-                                vertical: 'bottom',
-                                horizontal: 'left',
-                            }}
-                        >
-                            <Box p={2} width={300}>
-                                <Typography variant="subtitle2" fontWeight="bold" mb={2}>تصفية الطلبات</Typography>
-                                <Grid container spacing={2}>
-                                    <Grid size={{ xs: 12 }}>
-                                        <FormControl fullWidth size="small">
+                        
+                        {!isMobile ? (
+                            <Popover
+                                open={Boolean(filterAnchorEl)}
+                                anchorEl={filterAnchorEl}
+                                onClose={handleFilterClose}
+                                anchorOrigin={{
+                                    vertical: 'bottom',
+                                    horizontal: 'left',
+                                }}
+                            >
+                                <Box p={2} width={300}>
+                                    <Typography variant="subtitle2" fontWeight="bold" mb={2}>تصفية الطلبات</Typography>
+                                    <Grid container spacing={2}>
+                                        <Grid size={{ xs: 12 }}>
+                                            <FormControl fullWidth size="small">
+                                                <InputLabel>الحالة</InputLabel>
+                                                <Select
+                                                    value={statusFilter}
+                                                    label="الحالة"
+                                                    onChange={(e) => setStatusFilter(e.target.value)}
+                                                >
+                                                    <MenuItem value="ALL">الكل</MenuItem>
+                                                    <MenuItem value="NEW">جديد</MenuItem>
+                                                    <MenuItem value="IN_PROGRESS">قيد التنفيذ</MenuItem>
+                                                    <MenuItem value="COMPLETED">مكتمل</MenuItem>
+                                                    <MenuItem value="CANCELLED">ملغي</MenuItem>
+                                                </Select>
+                                            </FormControl>
+                                        </Grid>
+                                        <Grid size={{ xs: 12 }}>
+                                            <FormControl fullWidth size="small">
+                                                <InputLabel>الأولوية</InputLabel>
+                                                <Select
+                                                    value={priorityFilter}
+                                                    label="الأولوية"
+                                                    onChange={(e) => setPriorityFilter(e.target.value)}
+                                                >
+                                                    <MenuItem value="ALL">الكل</MenuItem>
+                                                    <MenuItem value="URGENT">طارئة</MenuItem>
+                                                    <MenuItem value="HIGH">عالية</MenuItem>
+                                                    <MenuItem value="MEDIUM">متوسطة</MenuItem>
+                                                    <MenuItem value="LOW">منخفضة</MenuItem>
+                                                </Select>
+                                            </FormControl>
+                                        </Grid>
+                                        <Grid size={{ xs: 12 }}>
+                                            <Button fullWidth onClick={() => { setStatusFilter('ALL'); setPriorityFilter('ALL'); }} color="inherit">
+                                                إعادة تعيين
+                                            </Button>
+                                        </Grid>
+                                    </Grid>
+                                </Box>
+                            </Popover>
+                        ) : (
+                            <Dialog 
+                                open={Boolean(filterAnchorEl)} 
+                                onClose={handleFilterClose}
+                                fullScreen
+                                PaperProps={{
+                                    sx: { borderRadius: 0 }
+                                }}
+                            >
+                                <DialogTitle sx={{ fontWeight: 800 }}>تصفية الطلبات</DialogTitle>
+                                <DialogContent>
+                                    <Stack spacing={3} mt={2}>
+                                        <FormControl fullWidth>
                                             <InputLabel>الحالة</InputLabel>
                                             <Select
                                                 value={statusFilter}
                                                 label="الحالة"
                                                 onChange={(e) => setStatusFilter(e.target.value)}
+                                                sx={{ borderRadius: '12px' }}
                                             >
                                                 <MenuItem value="ALL">الكل</MenuItem>
                                                 <MenuItem value="NEW">جديد</MenuItem>
@@ -151,14 +217,13 @@ const RequestsList = () => {
                                                 <MenuItem value="CANCELLED">ملغي</MenuItem>
                                             </Select>
                                         </FormControl>
-                                    </Grid>
-                                    <Grid size={{ xs: 12 }}>
-                                        <FormControl fullWidth size="small">
+                                        <FormControl fullWidth>
                                             <InputLabel>الأولوية</InputLabel>
                                             <Select
                                                 value={priorityFilter}
                                                 label="الأولوية"
                                                 onChange={(e) => setPriorityFilter(e.target.value)}
+                                                sx={{ borderRadius: '12px' }}
                                             >
                                                 <MenuItem value="ALL">الكل</MenuItem>
                                                 <MenuItem value="URGENT">طارئة</MenuItem>
@@ -167,19 +232,132 @@ const RequestsList = () => {
                                                 <MenuItem value="LOW">منخفضة</MenuItem>
                                             </Select>
                                         </FormControl>
-                                    </Grid>
-                                    <Grid size={{ xs: 12 }}>
-                                        <Button fullWidth onClick={() => { setStatusFilter('ALL'); setPriorityFilter('ALL'); }} color="inherit">
-                                            إعادة تعيين
-                                        </Button>
-                                    </Grid>
-                                </Grid>
-                            </Box>
-                        </Popover>
+                                    </Stack>
+                                </DialogContent>
+                                <DialogActions sx={{ p: 3, gap: 1 }}>
+                                    <Button fullWidth onClick={() => { setStatusFilter('ALL'); setPriorityFilter('ALL'); }} color="inherit" sx={{ borderRadius: '12px' }}>
+                                        إعادة تعيين
+                                    </Button>
+                                    <Button fullWidth variant="contained" onClick={handleFilterClose} sx={{ borderRadius: '12px' }}>
+                                        عرض النتائج
+                                    </Button>
+                                </DialogActions>
+                            </Dialog>
+                        )}
                     </Box>
 
-                    {/* Table */}
-                    <TableContainer>
+                    {/* Table / Cards */}
+                    {isMobile ? (
+                        // Mobile Card View
+                        <Box p={2}>
+                            {loading ? (
+                                <Box textAlign="center" py={8}>
+                                    <Typography color="text.secondary">loading...</Typography>
+                                </Box>
+                            ) : filteredRequests.length === 0 ? (
+                                <Box textAlign="center" py={8}>
+                                    <Typography color="text.secondary">لا توجد طلبات مطابقة</Typography>
+                                </Box>
+                            ) : (
+                                <Stack spacing={2}>
+                                    {filteredRequests.map((req) => (
+                                        <Card 
+                                            key={req.id} 
+                                            onClick={() => navigate(`/requests/${req.id}`)}
+                                            sx={{ 
+                                                cursor: 'pointer',
+                                                '&:hover': { transform: 'scale(1.01)', boxShadow: '0 8px 24px rgba(0,0,0,0.08)' },
+                                                borderRadius: '16px',
+                                                border: '1px solid',
+                                                borderColor: 'divider',
+                                                transition: 'all 0.2s cubic-bezier(0.4, 0, 0.2, 1)',
+                                                overflow: 'hidden',
+                                                boxShadow: '0 2px 12px rgba(0,0,0,0.04)'
+                                            }}
+                                        >
+                                            <Box sx={{ 
+                                                height: 4, 
+                                                bgcolor: req.status === 'COMPLETED' ? 'success.main' : 
+                                                         req.status === 'IN_PROGRESS' ? 'warning.main' : 
+                                                         req.status === 'NEW' ? 'primary.main' : 'grey.400' 
+                                            }} />
+                                            <CardContent sx={{ p: 2.5 }}>
+                                                <Box display="flex" justifyContent="space-between" alignItems="flex-start" mb={1.5}>
+                                                    <Box>
+                                                        <Typography variant="caption" fontWeight="bold" color="primary" sx={{ letterSpacing: 1 }}>
+                                                            #{req.requestNumber}
+                                                        </Typography>
+                                                        <Typography variant="body1" fontWeight="800" mb={0.5}>
+                                                            {req.title}
+                                                        </Typography>
+                                                    </Box>
+                                                    <Box sx={{ 
+                                                        bgcolor: 'primary.light', 
+                                                        color: 'primary.main', 
+                                                        p: 1, 
+                                                        borderRadius: '10px',
+                                                        display: 'flex',
+                                                        opacity: 0.8
+                                                    }}>
+                                                        <Visibility sx={{ fontSize: 18 }} />
+                                                    </Box>
+                                                </Box>
+                                                
+                                                <Box display="flex" alignItems="center" gap={1} mb={2}>
+                                                    <Box sx={{ bgcolor: 'grey.100', p: 0.5, borderRadius: '6px', display: 'flex' }}>
+                                                        <FilterList sx={{ fontSize: 14, color: 'text.secondary' }} />
+                                                    </Box>
+                                                    <Typography variant="body2" color="text.secondary" fontWeight="500">
+                                                        {req.location} {req.department ? ` - ${req.department}` : ''}
+                                                    </Typography>
+                                                </Box>
+
+                                                <Box display="flex" justifyContent="space-between" alignItems="center">
+                                                    <Box display="flex" gap={1}>
+                                                        <Chip 
+                                                            label={getStatusLabel(req.status)} 
+                                                            size="small"
+                                                            sx={{ 
+                                                                fontWeight: 'bold', 
+                                                                borderRadius: '8px',
+                                                                fontSize: '0.7rem',
+                                                                bgcolor: req.status === 'COMPLETED' ? 'success.lighter' : 
+                                                                         req.status === 'IN_PROGRESS' ? 'warning.lighter' : 
+                                                                         req.status === 'NEW' ? 'primary.lighter' : 'grey.100',
+                                                                color: req.status === 'COMPLETED' ? 'success.dark' : 
+                                                                       req.status === 'IN_PROGRESS' ? 'warning.dark' : 
+                                                                       req.status === 'NEW' ? 'primary.dark' : 'text.secondary'
+                                                            }}
+                                                        />
+                                                        <Chip 
+                                                            label={getPriorityLabel(req.priority)} 
+                                                            size="small"
+                                                            variant="outlined"
+                                                            sx={{ 
+                                                                fontWeight: 'bold', 
+                                                                borderRadius: '8px',
+                                                                fontSize: '0.7rem',
+                                                                border: '1px solid',
+                                                                borderColor: req.priority === 'URGENT' ? 'error.light' : 
+                                                                             req.priority === 'HIGH' ? 'warning.light' : 'info.light',
+                                                                color: req.priority === 'URGENT' ? 'error.main' : 
+                                                                       req.priority === 'HIGH' ? 'warning.main' : 'info.main'
+                                                            }}
+                                                        />
+                                                    </Box>
+                                                    <Typography variant="caption" color="text.secondary" fontWeight="500">
+                                                        {formatDate(req.createdAt)}
+                                                    </Typography>
+                                                </Box>
+                                            </CardContent>
+                                        </Card>
+                                    ))}
+                                </Stack>
+                            )}
+                        </Box>
+                    ) : (
+                        // Desktop Table View
+                        <TableContainer>
                         <Table>
                             <TableHead sx={{ bgcolor: 'grey.100' }}>
                                 <TableRow>
@@ -252,6 +430,7 @@ const RequestsList = () => {
                             </TableBody>
                         </Table>
                     </TableContainer>
+                    )}
                 </Paper>
             </PageTransition>
         </PageContainer>

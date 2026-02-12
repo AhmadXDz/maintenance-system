@@ -24,7 +24,12 @@ import {
     Tooltip,
     Tabs,
     Tab,
-    InputAdornment
+    InputAdornment,
+    Card,
+    CardContent,
+    Divider,
+    useMediaQuery,
+    useTheme
 } from '@mui/material';
 import { useAuthStore } from '../store/authStore';
 import { formatDate } from '../utils/formatUtils';
@@ -57,6 +62,8 @@ const TechnicianDashboard = () => {
     const [updateDialogOpen, setUpdateDialogOpen] = useState(false);
     const [selectedRequest, setSelectedRequest] = useState<Request | null>(null);
     const [statusUpdate, setStatusUpdate] = useState({ status: '', notes: '' });
+    const theme = useTheme();
+    const isMobile = useMediaQuery(theme.breakpoints.down('sm'));
     const [actionLoading, setActionLoading] = useState(false);
     const [filterTab, setFilterTab] = useState(0);
     const [searchQuery, setSearchQuery] = useState('');
@@ -110,7 +117,9 @@ const TechnicianDashboard = () => {
 
     const handleOpenUpdate = (request: Request) => {
         setSelectedRequest(request);
-        setStatusUpdate({ status: request.status, notes: '' });
+        // If status is NEW, default to APPROVED in the dropdown to avoid empty selection
+        const initialStatus = request.status === 'NEW' ? 'APPROVED' : request.status;
+        setStatusUpdate({ status: initialStatus, notes: '' });
         setUpdateDialogOpen(true);
     };
 
@@ -276,7 +285,7 @@ const TechnicianDashboard = () => {
                                     variant="outlined"
                                     onClick={() => navigate('/admin/inventory')}
                                     sx={{ 
-                                        p: 3, 
+                                        p: { xs: 2, sm: 3 }, 
                                         justifyContent: 'flex-start',
                                         borderRadius: '20px',
                                         border: '1px solid',
@@ -308,7 +317,7 @@ const TechnicianDashboard = () => {
                                     variant="outlined"
                                     onClick={() => navigate('/admin/schedules')}
                                     sx={{ 
-                                        p: 3, 
+                                        p: { xs: 2, sm: 3 }, 
                                         justifyContent: 'flex-start',
                                         borderRadius: '20px',
                                         border: '1px solid',
@@ -394,171 +403,313 @@ const TechnicianDashboard = () => {
                                 />
                             </Box>
                         ) : (
-                            <TableContainer sx={{ maxHeight: 600 }}>
-                                <Table stickyHeader>
-                                    <TableHead>
-                                        <TableRow>
-                                            <TableCell sx={{ fontWeight: 700, bgcolor: 'background.default' }}>رقم الطلب</TableCell>
-                                            <TableCell sx={{ fontWeight: 700, bgcolor: 'background.default' }}>مقدم الطلب</TableCell>
-                                            <TableCell sx={{ fontWeight: 700, bgcolor: 'background.default' }}>العنوان والموقع</TableCell>
-                                            <TableCell sx={{ fontWeight: 700, bgcolor: 'background.default' }}>الأولوية</TableCell>
-                                            <TableCell sx={{ fontWeight: 700, bgcolor: 'background.default' }}>الحالة</TableCell>
-                                            <TableCell sx={{ fontWeight: 700, bgcolor: 'background.default', width: 220 }}>الإجراء السريع</TableCell>
-                                        </TableRow>
-                                    </TableHead>
-                                    <TableBody>
-                                        <AnimatePresence mode='popLayout'>
-                                            {filteredRequests.map((req) => (
-                                                <TableRow 
-                                                    component={motion.tr}
-                                                    layout
-                                                    initial={{ opacity: 0, y: 20 }}
-                                                    animate={{ opacity: 1, y: 0 }}
-                                                    exit={{ opacity: 0, x: -20 }}
-                                                    transition={{ duration: 0.2 }}
-                                                    key={req.id} 
-                                                    hover 
-                                                    onClick={() => navigate(`/requests/${req.id}`)}
-                                                    sx={{ 
-                                                        cursor: 'pointer',
-                                                        transition: '0.2s',
-                                                        '&:hover': { bgcolor: 'action.hover' }
-                                                    }}
-                                                >
-                                                    <TableCell>
-                                                        <Typography variant="body2" fontWeight="700" sx={{ bgcolor: 'primary.light', color: 'primary.dark', width: 'fit-content', px: 1, py: 0.5, borderRadius: 1 }}>
-                                                            #{req.requestNumber}
-                                                        </Typography>
-                                                        <Typography variant="caption" color="text.secondary" display="block" mt={0.5}>
-                                                            {formatDate(req.createdAt)}
-                                                        </Typography>
-                                                    </TableCell>
-                                                    <TableCell>
-                                                        <Typography variant="body2" fontWeight="600">
-                                                            {req.requester?.fullName || 'غير معروف'}
-                                                        </Typography>
-                                                        {req.requester?.department && (
-                                                            <Typography variant="caption" color="text.secondary" display="block">
-                                                                {req.requester.department}
+                            isMobile ? (
+                                <Stack spacing={2} p={2}>
+                                    <AnimatePresence mode='popLayout'>
+                                        {filteredRequests.map((req) => (
+                                            <Card 
+                                                key={req.id}
+                                                component={motion.div}
+                                                layout
+                                                initial={{ opacity: 0, y: 20 }}
+                                                animate={{ opacity: 1, y: 0 }}
+                                                exit={{ opacity: 0, scale: 0.95 }}
+                                                onClick={() => navigate(`/requests/${req.id}`)}
+                                                sx={{ 
+                                                    borderRadius: '16px', 
+                                                    boxShadow: '0 2px 12px rgba(0,0,0,0.06)',
+                                                    cursor: 'pointer'
+                                                }}
+                                            >
+                                                <CardContent sx={{ p: 2 }}>
+                                                    <Box display="flex" justifyContent="space-between" alignItems="flex-start" mb={1.5}>
+                                                        <Box>
+                                                            <Typography variant="subtitle1" fontWeight="800" gutterBottom>
+                                                                {req.title}
                                                             </Typography>
-                                                        )}
-                                                    </TableCell>
-                                                    <TableCell>
-                                                        <Typography variant="body2" fontWeight="700" component="div">
-                                                            {req.title}
-                                                            {req.title.includes('[صيانة وقائية]') && (
-                                                                <Chip 
-                                                                    label="وقائية" 
-                                                                    size="small" 
-                                                                    color="info" 
-                                                                    variant="outlined" 
-                                                                    sx={{ ml: 1, height: 20, fontSize: '0.65rem' }} 
-                                                                />
-                                                            )}
-                                                        </Typography>
-                                                        <Typography variant="caption" color="text.secondary">
-                                                            {req.location} {req.floor ? `| طابق ${req.floor}` : ''}
-                                                        </Typography>
-                                                    </TableCell>
-                                                    <TableCell>
-                                                        <Chip 
-                                                            label={req.priority === 'URGENT' ? 'طاريء' : req.priority === 'HIGH' ? 'مرتفع' : req.priority === 'MEDIUM' ? 'متوسط' : 'عادي'} 
-                                                            size="small"
-                                                            color={req.priority === 'URGENT' ? 'error' : req.priority === 'HIGH' ? 'warning' : 'default'}
-                                                            sx={{ fontWeight: 'bold', borderRadius: '8px' }}
-                                                        />
-                                                    </TableCell>
-                                                    <TableCell>
+                                                            <Box display="flex" alignItems="center" gap={1} flexWrap="wrap">
+                                                                <Typography variant="caption" sx={{ bgcolor: 'primary.light', color: 'primary.dark', px: 1, py: 0.5, borderRadius: 1, fontWeight: 'bold' }}>
+                                                                    #{req.requestNumber}
+                                                                </Typography>
+                                                                <Typography variant="caption" color="text.secondary">
+                                                                    {formatDate(req.createdAt)}
+                                                                </Typography>
+                                                            </Box>
+                                                        </Box>
                                                         <Chip 
                                                             label={getStatusLabel(req.status)} 
                                                             color={getStatusColor(req.status)} 
                                                             size="small" 
-                                                            sx={{ fontWeight: 'bold', borderRadius: '8px' }}
+                                                            sx={{ fontWeight: 'bold', borderRadius: '8px', height: 24 }}
                                                         />
-                                                    </TableCell>
-                                                    <TableCell onClick={(e) => e.stopPropagation()}>
-                                                        <Stack direction="row" spacing={1}>
-                                                            {req.status === 'NEW' && (
-                                                                <Button 
-                                                                    variant="contained" 
-                                                                    size="small" 
-                                                                    onClick={(e) => {
-                                                                        e.stopPropagation();
-                                                                        handleAcceptRequest(req.id);
-                                                                    }}
-                                                                    disabled={actionLoading}
-                                                                    sx={{ borderRadius: '8px', fontWeight: 'bold', minWidth: 80, boxShadow: '0 4px 12px rgba(37, 99, 235, 0.2)' }}
-                                                                >
-                                                                    قبول
-                                                                </Button>
-                                                            )}
-                                                            {req.status === 'APPROVED' && (
-                                                                <Button 
-                                                                    variant="contained" 
-                                                                    size="small" 
-                                                                    color="warning"
-                                                                    onClick={(e) => {
-                                                                        e.stopPropagation();
-                                                                        handleQuickAction(req.id, 'IN_PROGRESS');
-                                                                    }}
-                                                                    disabled={actionLoading}
-                                                                    sx={{ borderRadius: '8px', fontWeight: 'bold', minWidth: 80, boxShadow: '0 4px 12px rgba(245, 158, 11, 0.2)' }}
-                                                                >
-                                                                    بدء
-                                                                </Button>
-                                                            )}
-                                                            {req.status === 'IN_PROGRESS' && (
-                                                                <>
-                                                                    <Tooltip title="إتمام المهمة">
-                                                                        <Box component="span">
-                                                                            <IconButton 
-                                                                                color="success"
-                                                                                onClick={(e) => {
-                                                                                    e.stopPropagation();
-                                                                                    handleQuickAction(req.id, 'COMPLETED');
-                                                                                }}
-                                                                                disabled={actionLoading}
-                                                                                sx={{ width: 42, height: 42, borderRadius: '12px', bgcolor: 'success.light', color: 'success.dark', '&:hover': { bgcolor: 'success.main', color: 'white' } }}
-                                                                            >
-                                                                                <CheckCircle fontSize="small" />
-                                                                            </IconButton>
-                                                                        </Box>
-                                                                    </Tooltip>
-                                                                    <Tooltip title="طلب قطع غيار">
-                                                                        <Box component="span">
-                                                                            <IconButton 
-                                                                                color="secondary"
-                                                                                onClick={(e) => {
-                                                                                    e.stopPropagation();
-                                                                                    handleOpenAddPart(req);
-                                                                                }}
-                                                                                sx={{ width: 42, height: 42, borderRadius: '12px', bgcolor: 'secondary.light', color: 'secondary.dark', '&:hover': { bgcolor: 'secondary.main', color: 'white' } }}
-                                                                            >
-                                                                                <Inventory fontSize="small" />
-                                                                            </IconButton>
-                                                                        </Box>
-                                                                    </Tooltip>
-                                                                </>
-                                                            )}
+                                                    </Box>
+
+                                                    <Box mb={2}>
+                                                        <Typography variant="body2" color="text.secondary" gutterBottom>
+                                                            {req.location} {req.floor ? `• طابق ${req.floor}` : ''}
+                                                        </Typography>
+                                                        {req.requester && (
+                                                            <Typography variant="caption" color="text.secondary">
+                                                                مقدم الطلب: {req.requester.fullName}
+                                                            </Typography>
+                                                        )}
+                                                    </Box>
+                                                    
+                                                    <Box display="flex" gap={1} mb={2}>
+                                                         <Chip 
+                                                            label={req.priority === 'URGENT' ? 'طاريء' : req.priority === 'HIGH' ? 'مرتفع' : req.priority === 'MEDIUM' ? 'متوسط' : 'عادي'} 
+                                                            size="small"
+                                                            variant="outlined"
+                                                            color={req.priority === 'URGENT' ? 'error' : req.priority === 'HIGH' ? 'warning' : 'default'}
+                                                            sx={{ borderRadius: '6px' }}
+                                                        />
+                                                        {req.title.includes('[صيانة وقائية]') && (
+                                                            <Chip label="وقائية" size="small" color="info" variant="outlined" sx={{ borderRadius: '6px' }} />
+                                                        )}
+                                                    </Box>
+
+                                                    <Divider sx={{ my: 1.5 }} />
+
+                                                    <Box display="flex" gap={1} justifyContent="flex-end" alignItems="center">
+                                                        {req.status === 'NEW' && (
                                                             <Button 
-                                                                variant="outlined" 
+                                                                variant="contained" 
                                                                 size="small" 
-                                                                onClick={(e) => {
-                                                                    e.stopPropagation();
-                                                                    handleOpenUpdate(req);
-                                                                }}
-                                                                sx={{ borderRadius: '8px', minWidth: 60 }}
+                                                                onClick={(e) => { e.stopPropagation(); handleAcceptRequest(req.id); }}
+                                                                disabled={actionLoading}
+                                                                sx={{ borderRadius: '8px' }}
                                                             >
-                                                                تحديث
+                                                                قبول
                                                             </Button>
-                                                        </Stack>
-                                                    </TableCell>
-                                                </TableRow>
-                                            ))}
-                                        </AnimatePresence>
-                                    </TableBody>
-                                </Table>
-                            </TableContainer>
+                                                        )}
+                                                        {req.status === 'APPROVED' && (
+                                                            <Button 
+                                                                variant="contained" 
+                                                                size="small" 
+                                                                color="warning"
+                                                                onClick={(e) => { e.stopPropagation(); handleQuickAction(req.id, 'IN_PROGRESS'); }}
+                                                                disabled={actionLoading}
+                                                                sx={{ borderRadius: '8px' }}
+                                                            >
+                                                                بدء العمل
+                                                            </Button>
+                                                        )}
+                                                        {req.status === 'IN_PROGRESS' && (
+                                                            <>
+                                                                <IconButton 
+                                                                    color="success"
+                                                                    size="small"
+                                                                    onClick={(e) => { e.stopPropagation(); handleQuickAction(req.id, 'COMPLETED'); }}
+                                                                    disabled={actionLoading}
+                                                                    sx={{ 
+                                                                        bgcolor: 'success.light', 
+                                                                        color: 'success.dark',
+                                                                        width: 40,
+                                                                        height: 40,
+                                                                        minWidth: 40,
+                                                                        borderRadius: '50%'
+                                                                    }}
+                                                                >
+                                                                    <CheckCircle />
+                                                                </IconButton>
+                                                                <IconButton 
+                                                                    color="secondary"
+                                                                    size="small"
+                                                                    onClick={(e) => { e.stopPropagation(); handleOpenAddPart(req); }}
+                                                                    sx={{ 
+                                                                        bgcolor: 'secondary.light', 
+                                                                        color: 'secondary.dark',
+                                                                        width: 40,
+                                                                        height: 40,
+                                                                        minWidth: 40,
+                                                                        borderRadius: '50%'
+                                                                    }}
+                                                                >
+                                                                    <Inventory />
+                                                                </IconButton>
+                                                            </>
+                                                        )}
+                                                        <Button 
+                                                            variant="outlined" 
+                                                            size="small" 
+                                                            onClick={(e) => { e.stopPropagation(); handleOpenUpdate(req); }}
+                                                            sx={{ borderRadius: '8px', height: 40 }}
+                                                        >
+                                                            تحديث
+                                                        </Button>
+                                                    </Box>
+                                                </CardContent>
+                                            </Card>
+                                        ))}
+                                    </AnimatePresence>
+                                </Stack>
+                            ) : (
+                                <TableContainer sx={{ maxHeight: 600 }}>
+                                    <Table stickyHeader>
+                                        <TableHead>
+                                            <TableRow>
+                                                <TableCell sx={{ fontWeight: 700, bgcolor: 'background.default' }}>رقم الطلب</TableCell>
+                                                <TableCell sx={{ fontWeight: 700, bgcolor: 'background.default' }}>مقدم الطلب</TableCell>
+                                                <TableCell sx={{ fontWeight: 700, bgcolor: 'background.default' }}>العنوان والموقع</TableCell>
+                                                <TableCell sx={{ fontWeight: 700, bgcolor: 'background.default' }}>الأولوية</TableCell>
+                                                <TableCell sx={{ fontWeight: 700, bgcolor: 'background.default' }}>الحالة</TableCell>
+                                                <TableCell sx={{ fontWeight: 700, bgcolor: 'background.default', width: 220 }}>الإجراء السريع</TableCell>
+                                            </TableRow>
+                                        </TableHead>
+                                        <TableBody>
+                                            <AnimatePresence mode='popLayout'>
+                                                {filteredRequests.map((req) => (
+                                                    <TableRow 
+                                                        component={motion.tr}
+                                                        layout
+                                                        initial={{ opacity: 0, y: 20 }}
+                                                        animate={{ opacity: 1, y: 0 }}
+                                                        exit={{ opacity: 0, x: -20 }}
+                                                        transition={{ duration: 0.2 }}
+                                                        key={req.id} 
+                                                        hover 
+                                                        onClick={() => navigate(`/requests/${req.id}`)}
+                                                        sx={{ 
+                                                            cursor: 'pointer',
+                                                            transition: '0.2s',
+                                                            '&:hover': { bgcolor: 'action.hover' }
+                                                        }}
+                                                    >
+                                                        <TableCell>
+                                                            <Typography variant="body2" fontWeight="700" sx={{ bgcolor: 'primary.light', color: 'primary.dark', width: 'fit-content', px: 1, py: 0.5, borderRadius: 1 }}>
+                                                                #{req.requestNumber}
+                                                            </Typography>
+                                                            <Typography variant="caption" color="text.secondary" display="block" mt={0.5}>
+                                                                {formatDate(req.createdAt)}
+                                                            </Typography>
+                                                        </TableCell>
+                                                        <TableCell>
+                                                            <Typography variant="body2" fontWeight="600">
+                                                                {req.requester?.fullName || 'غير معروف'}
+                                                            </Typography>
+                                                            {req.requester?.department && (
+                                                                <Typography variant="caption" color="text.secondary" display="block">
+                                                                    {req.requester.department}
+                                                                </Typography>
+                                                            )}
+                                                        </TableCell>
+                                                        <TableCell>
+                                                            <Typography variant="body2" fontWeight="700" component="div">
+                                                                {req.title}
+                                                                {req.title.includes('[صيانة وقائية]') && (
+                                                                    <Chip 
+                                                                        label="وقائية" 
+                                                                        size="small" 
+                                                                        color="info" 
+                                                                        variant="outlined" 
+                                                                        sx={{ ml: 1, height: 20, fontSize: '0.65rem' }} 
+                                                                    />
+                                                                )}
+                                                            </Typography>
+                                                            <Typography variant="caption" color="text.secondary">
+                                                                {req.location} {req.floor ? `| طابق ${req.floor}` : ''}
+                                                            </Typography>
+                                                        </TableCell>
+                                                        <TableCell>
+                                                            <Chip 
+                                                                label={req.priority === 'URGENT' ? 'طاريء' : req.priority === 'HIGH' ? 'مرتفع' : req.priority === 'MEDIUM' ? 'متوسط' : 'عادي'} 
+                                                                size="small"
+                                                                color={req.priority === 'URGENT' ? 'error' : req.priority === 'HIGH' ? 'warning' : 'default'}
+                                                                sx={{ fontWeight: 'bold', borderRadius: '8px' }}
+                                                            />
+                                                        </TableCell>
+                                                        <TableCell>
+                                                            <Chip 
+                                                                label={getStatusLabel(req.status)} 
+                                                                color={getStatusColor(req.status)} 
+                                                                size="small" 
+                                                                sx={{ fontWeight: 'bold', borderRadius: '8px' }}
+                                                            />
+                                                        </TableCell>
+                                                        <TableCell onClick={(e) => e.stopPropagation()}>
+                                                            <Stack direction="row" spacing={1}>
+                                                                {req.status === 'NEW' && (
+                                                                    <Button 
+                                                                        variant="contained" 
+                                                                        size="small" 
+                                                                        onClick={(e) => {
+                                                                            e.stopPropagation();
+                                                                            handleAcceptRequest(req.id);
+                                                                        }}
+                                                                        disabled={actionLoading}
+                                                                        sx={{ borderRadius: '8px', fontWeight: 'bold', minWidth: 80, boxShadow: '0 4px 12px rgba(37, 99, 235, 0.2)' }}
+                                                                    >
+                                                                        قبول
+                                                                    </Button>
+                                                                )}
+                                                                {req.status === 'APPROVED' && (
+                                                                    <Button 
+                                                                        variant="contained" 
+                                                                        size="small" 
+                                                                        color="warning"
+                                                                        onClick={(e) => {
+                                                                            e.stopPropagation();
+                                                                            handleQuickAction(req.id, 'IN_PROGRESS');
+                                                                        }}
+                                                                        disabled={actionLoading}
+                                                                        sx={{ borderRadius: '8px', fontWeight: 'bold', minWidth: 80, boxShadow: '0 4px 12px rgba(245, 158, 11, 0.2)' }}
+                                                                    >
+                                                                        بدء
+                                                                    </Button>
+                                                                )}
+                                                                {req.status === 'IN_PROGRESS' && (
+                                                                    <>
+                                                                        <Tooltip title="إتمام المهمة">
+                                                                            <Box component="span">
+                                                                                <IconButton 
+                                                                                    color="success"
+                                                                                    onClick={(e) => {
+                                                                                        e.stopPropagation();
+                                                                                        handleQuickAction(req.id, 'COMPLETED');
+                                                                                    }}
+                                                                                    disabled={actionLoading}
+                                                                                    sx={{ width: 42, height: 42, borderRadius: '12px', bgcolor: 'success.light', color: 'success.dark', '&:hover': { bgcolor: 'success.main', color: 'white' } }}
+                                                                                >
+                                                                                    <CheckCircle fontSize="small" />
+                                                                                </IconButton>
+                                                                            </Box>
+                                                                        </Tooltip>
+                                                                        <Tooltip title="طلب قطع غيار">
+                                                                            <Box component="span">
+                                                                                <IconButton 
+                                                                                    color="secondary"
+                                                                                    onClick={(e) => {
+                                                                                        e.stopPropagation();
+                                                                                        handleOpenAddPart(req);
+                                                                                    }}
+                                                                                    sx={{ width: 42, height: 42, borderRadius: '12px', bgcolor: 'secondary.light', color: 'secondary.dark', '&:hover': { bgcolor: 'secondary.main', color: 'white' } }}
+                                                                                >
+                                                                                    <Inventory fontSize="small" />
+                                                                                </IconButton>
+                                                                            </Box>
+                                                                        </Tooltip>
+                                                                    </>
+                                                                )}
+                                                                <Button 
+                                                                    variant="outlined" 
+                                                                    size="small" 
+                                                                    onClick={(e) => {
+                                                                        e.stopPropagation();
+                                                                        handleOpenUpdate(req);
+                                                                    }}
+                                                                    sx={{ borderRadius: '8px', minWidth: 60 }}
+                                                                >
+                                                                    تحديث
+                                                                </Button>
+                                                            </Stack>
+                                                        </TableCell>
+                                                    </TableRow>
+                                                ))}
+                                            </AnimatePresence>
+                                        </TableBody>
+                                    </Table>
+                                </TableContainer>
+                            )
                         )}
                     </Paper>
             </PageTransition>

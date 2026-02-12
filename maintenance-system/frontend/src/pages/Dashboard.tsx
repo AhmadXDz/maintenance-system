@@ -8,7 +8,9 @@ import {
     Grid,
     Stack,
     Divider,
-    Paper
+    Paper,
+    useMediaQuery,
+    useTheme
 } from '@mui/material';
 import { useNavigate } from 'react-router-dom';
 import { useAuthStore, type User } from '../store/authStore';
@@ -40,6 +42,8 @@ const Dashboard = () => {
     const { user } = useAuthStore();
     const [requests, setRequests] = useState<Request[]>([]);
     const [pendingTechCount, setPendingTechCount] = useState(0);
+    const theme = useTheme();
+    const isMobile = useMediaQuery(theme.breakpoints.down('sm'));
 
     useEffect(() => {
         if (user) {
@@ -139,14 +143,33 @@ const Dashboard = () => {
         <PageContainer maxWidth="lg">
             <PageTransition>
                 {/* Hero Section */}
-                <Box mb={6}>
-                    <Grid container spacing={4} alignItems="center">
+                <Box mb={{ xs: 3, sm: 4, md: 6 }}>
+                    <Grid container spacing={{ xs: 2, sm: 3, md: 4 }} alignItems="center">
                         <Grid size={{ xs: 12, md: 6 }}>
                             <Box>
-                                <Typography variant="h3" fontWeight="800" gutterBottom sx={{ background: 'linear-gradient(135deg, #059669 0%, #047857 100%)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent' }}>
+                                <Typography 
+                                    variant="h3" 
+                                    fontWeight="800" 
+                                    gutterBottom 
+                                    sx={{ 
+                                        fontSize: { xs: '1.75rem', sm: '2.25rem', md: '3rem' },
+                                        background: 'linear-gradient(135deg, #059669 0%, #047857 100%)', 
+                                        WebkitBackgroundClip: 'text', 
+                                        WebkitTextFillColor: 'transparent' 
+                                    }}
+                                >
                                     {user?.role === 'ADMIN' ? 'لوحة تحكم المسؤول' : 'مرحباً بك'}
                                 </Typography>
-                                <Typography variant="h6" color="text.secondary" sx={{ opacity: 0.8, fontWeight: 500, mb: 3 }}>
+                                <Typography 
+                                    variant="h6" 
+                                    color="text.secondary" 
+                                    sx={{ 
+                                        fontSize: { xs: '0.95rem', sm: '1.1rem', md: '1.25rem' },
+                                        opacity: 0.8, 
+                                        fontWeight: 500, 
+                                        mb: { xs: 2, sm: 3 } 
+                                    }}
+                                >
                                     نظام إدارة الصيانة - المستشفى الأهلي الخليل
                                 </Typography>
                                 {(user?.role === 'EMPLOYEE') && (
@@ -155,11 +178,12 @@ const Dashboard = () => {
                                         size="large"
                                         onClick={() => navigate('/create-request')}
                                         startIcon={<Add />}
+                                        fullWidth={isMobile}
                                         sx={{ 
                                             borderRadius: '14px', 
-                                            px: 4, 
+                                            px: { xs: 3, sm: 4 }, 
                                             py: 1.5,
-                                            fontSize: '1rem',
+                                            fontSize: { xs: '0.9rem', sm: '1rem' },
                                             boxShadow: '0 8px 16px rgba(5, 150, 105, 0.3)',
                                             textTransform: 'none'
                                         }}
@@ -185,12 +209,13 @@ const Dashboard = () => {
                 <>
                     {/* Quick Actions Section */}
                     {user?.role === 'ADMIN' && quickActions.length > 0 && (
-                        <Box mb={6}>
+                        <Box mb={{ xs: 3, sm: 4, md: 6 }}>
                             <Typography 
                                 variant="h5" 
                                 fontWeight="800" 
-                                mb={3}
+                                mb={{ xs: 2, sm: 3 }}
                                 sx={{ 
+                                    fontSize: { xs: '1.25rem', sm: '1.5rem' },
                                     display: 'flex', 
                                     alignItems: 'center', 
                                     gap: 1 
@@ -199,7 +224,7 @@ const Dashboard = () => {
                                 <Settings color="primary" />
                                 الإجراءات السريعة
                             </Typography>
-                            <Grid container spacing={3}>
+                            <Grid container spacing={{ xs: 2, sm: 2.5, md: 3 }}>
                                 {quickActions.map((action, idx) => (
                                     <Grid size={{ xs: 12, sm: 6, md: 4 }} key={idx}>
                                         <QuickActionCard
@@ -217,10 +242,10 @@ const Dashboard = () => {
                     )}
 
                     {/* Recent Activity / Timeline */}
-                    <Grid container spacing={4}>
+                    <Grid container spacing={{ xs: 2, sm: 3, md: 4 }}>
                         <Grid size={{ xs: 12, md: 8 }}>
-                            <Paper sx={{ borderRadius: '24px', overflow: 'hidden', border: '1px solid #eee', boxShadow: '0 4px 20px rgba(0,0,0,0.02)' }}>
-                                <Box p={3} borderBottom="1px solid #eee" display="flex" justifyContent="space-between" alignItems="center">
+                            <Paper sx={{ borderRadius: { xs: '16px', sm: '20px', md: '24px' }, overflow: 'hidden', border: '1px solid #eee', boxShadow: '0 4px 20px rgba(0,0,0,0.02)' }}>
+                                <Box p={{ xs: 2, sm: 2.5, md: 3 }} borderBottom="1px solid #eee" display="flex" justifyContent="space-between" alignItems="center" flexWrap="wrap" gap={1}>
                                     <Typography variant="h6" fontWeight="800" display="flex" alignItems="center" gap={1}>
                                         <History color="primary" />
                                         أحدث الطلبات
@@ -241,20 +266,21 @@ const Dashboard = () => {
                                             {requests.slice(0, 5).map((req) => (
                                                 <Box 
                                                     key={req.id} 
-                                                    p={2.5} 
+                                                    p={{ xs: 2, sm: 2.5 }} 
                                                     onClick={() => navigate(`/requests/${req.id}`)}
                                                     sx={{ 
                                                         '&:hover': { bgcolor: 'gray.50' }, 
                                                         transition: '0.2s',
                                                         cursor: 'pointer',
                                                         display: 'flex',
-                                                        alignItems: 'center',
+                                                        flexDirection: { xs: 'column', sm: 'row' },
+                                                        alignItems: { xs: 'flex-start', sm: 'center' },
                                                         justifyContent: 'space-between',
-                                                        gap: 2
+                                                        gap: { xs: 1.5, sm: 2 }
                                                     }}
                                                 >
-                                                    <Box>
-                                                        <Box display="flex" alignItems="center" gap={1.5} mb={0.5}>
+                                                    <Box flex={1}>
+                                                        <Box display="flex" alignItems="center" gap={1.5} mb={0.5} flexWrap="wrap">
                                                             <Typography 
                                                                 variant="caption" 
                                                                 sx={{ 
@@ -266,28 +292,29 @@ const Dashboard = () => {
                                                                            req.status === 'NEW' ? 'primary.dark' : 'grey.700', 
                                                                     px: 1, py: 0.25, 
                                                                     borderRadius: 1, 
-                                                                    fontWeight: 'bold' 
+                                                                    fontWeight: 'bold',
+                                                                    fontSize: { xs: '0.7rem', sm: '0.75rem' }
                                                                 }}
                                                             >
                                                                 #{req.requestNumber}
                                                             </Typography>
-                                                            <Typography fontWeight="700" variant="body1">{req.title}</Typography>
+                                                            <Typography fontWeight="700" variant="body1" sx={{ fontSize: { xs: '0.95rem', sm: '1rem' } }}>{req.title}</Typography>
                                                         </Box>
-                                                        <Typography variant="body2" color="text.secondary">
-                                                            {req.location} {req.department && `• ${req.department}`}
+                                                        <Typography variant="body2" color="text.secondary" sx={{ fontSize: { xs: '0.85rem', sm: '0.875rem' } }}>
+                                                            {req.location} {req.department && ` • ${req.department}`}
                                                         </Typography>
                                                         <Stack direction="row" spacing={1} mt={0.5} flexWrap="wrap" useFlexGap>
-                                                            <Typography variant="caption" color="text.secondary">
+                                                            <Typography variant="caption" color="text.secondary" sx={{ fontSize: { xs: '0.75rem', sm: '0.8rem' } }}>
                                                                 <strong>مقدم الطلب:</strong> {req.requester?.fullName || 'غير معروف'}
                                                             </Typography>
                                                             {req.assignedTechnician && (
-                                                                <Typography variant="caption" color="text.secondary">
+                                                                <Typography variant="caption" color="text.secondary" sx={{ fontSize: { xs: '0.75rem', sm: '0.8rem' } }}>
                                                                     <strong>• الفني:</strong> {req.assignedTechnician.fullName}
                                                                 </Typography>
                                                             )}
                                                         </Stack>
                                                     </Box>
-                                                    <Box textAlign="left" sx={{ minWidth: 100, display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 1 }}>
+                                                    <Box textAlign="left" sx={{ minWidth: { xs: '100%', sm: 100 }, display: 'flex', flexDirection: { xs: 'row', sm: 'column' }, alignItems: { xs: 'center', sm: 'flex-end' }, justifyContent: { xs: 'space-between', sm: 'flex-start' }, gap: 1 }}>
                                                         <Typography 
                                                             variant="caption" 
                                                             sx={{ 
@@ -296,11 +323,13 @@ const Dashboard = () => {
                                                                 bgcolor: req.status === 'COMPLETED' ? 'success.light' : req.status === 'IN_PROGRESS' ? 'warning.light' : req.status === 'NEW' ? 'primary.light' : 'grey.100',
                                                                 color: req.status === 'COMPLETED' ? 'success.dark' : req.status === 'IN_PROGRESS' ? 'warning.dark' : req.status === 'NEW' ? 'primary.dark' : 'grey.700',
                                                                 fontWeight: 'bold',
+                                                                fontSize: { xs: '0.7rem', sm: '0.75rem' },
+                                                                whiteSpace: 'nowrap'
                                                             }}
                                                         >
                                                             {getStatusLabel(req.status)}
                                                         </Typography>
-                                                        <Typography variant="caption" color="text.secondary">
+                                                        <Typography variant="caption" color="text.secondary" sx={{ fontSize: { xs: '0.75rem', sm: '0.8rem' } }}>
                                                             {formatDate(req.createdAt)}
                                                         </Typography>
                                                     </Box>
@@ -312,28 +341,58 @@ const Dashboard = () => {
                             </Paper>
                         </Grid>
                         <Grid size={{ xs: 12, md: 4 }}>
-                            <Card sx={{ bgcolor: 'primary.dark', color: 'white', borderRadius: '24px', position: 'relative', overflow: 'hidden', height: '100%' }}>
+                            <Card sx={{ 
+                                bgcolor: 'primary.dark', 
+                                color: 'white', 
+                                borderRadius: { xs: '16px', sm: '20px', md: '24px' }, 
+                                position: 'relative', 
+                                overflow: 'hidden', 
+                                height: isMobile ? 'auto' : '100%',
+                                minHeight: isMobile ? 0 : 300
+                            }}>
                                 <Box sx={{ position: 'absolute', top: -40, right: -40, width: 200, height: 200, bgcolor: 'rgba(255,255,255,0.05)', borderRadius: '50%' }} />
                                 <Box sx={{ position: 'absolute', bottom: -20, left: -20, width: 100, height: 100, bgcolor: 'rgba(255,255,255,0.05)', borderRadius: '50%' }} />
                                 
-                                <CardContent sx={{ p: 4, height: '100%', display: 'flex', flexDirection: 'column', justifyContent: 'center' }}>
-                                    <Typography variant="h5" fontWeight="800" gutterBottom>نظام المساعدة</Typography>
-                                    <Typography variant="body2" sx={{ opacity: 0.8, mb: 4, lineHeight: 1.8 }}>
-                                        هل تواجه مشكلة فنية في استخدام النظام؟ يمكنك التواصل مع قسم الدعم الفني مباشرة أو مراجعة دليل الاستخدام.
-                                    </Typography>
+                                <CardContent sx={{ 
+                                    p: { xs: 2.5, sm: 3.5, md: 4 }, 
+                                    height: '100%', 
+                                    display: 'flex', 
+                                    flexDirection: isMobile ? 'row' : 'column', 
+                                    justifyContent: isMobile ? 'space-between' : 'center',
+                                    alignItems: isMobile ? 'center' : 'stretch',
+                                    gap: 2
+                                }}>
+                                    <Box>
+                                        <Typography variant="h6" fontWeight="800" gutterBottom={!isMobile} sx={{ fontSize: { xs: '1.1rem', sm: '1.4rem', md: '1.5rem' }, mb: isMobile ? 0.5 : 2 }}>
+                                            نظام المساعدة
+                                        </Typography>
+                                        {!isMobile && (
+                                            <Typography variant="body2" sx={{ opacity: 0.8, mb: { xs: 3, sm: 3.5, md: 4 }, lineHeight: 1.8, fontSize: { xs: '0.85rem', sm: '0.9rem', md: '0.875rem' } }}>
+                                                هل تواجه مشكلة فنية في استخدام النظام؟ يمكنك التواصل مع قسم الدعم الفني مباشرة أو مراجعة دليل الاستخدام.
+                                            </Typography>
+                                        )}
+                                        {isMobile && (
+                                            <Typography variant="caption" sx={{ opacity: 0.8, display: 'block' }}>
+                                                هل تواجه مشكلة فنية؟
+                                            </Typography>
+                                        )}
+                                    </Box>
                                     <Button 
                                         variant="contained" 
-                                        fullWidth 
-                                        size="large"
+                                        size={isMobile ? "small" : "large"}
                                         sx={{ 
                                             bgcolor: 'white', 
                                             color: 'primary.dark', 
                                             '&:hover': { bgcolor: 'rgba(255,255,255,0.9)' },
                                             borderRadius: '12px',
-                                            fontWeight: 'bold'
+                                            fontWeight: 'bold',
+                                            fontSize: { xs: '0.8rem', sm: '0.95rem', md: '1rem' },
+                                            whiteSpace: 'nowrap',
+                                            minWidth: 'auto',
+                                            px: 3
                                         }}
                                     >
-                                        طلب مساعدة فنية
+                                        {isMobile ? 'طلب مساعدة' : 'طلب مساعدة فنية'}
                                     </Button>
                                 </CardContent>
                             </Card>

@@ -8,11 +8,9 @@ import {
     Box, 
     List, 
     Divider,
-    ListItemIcon,
-    ListItemButton,
-    ListItemText
+    ListItemButton
 } from '@mui/material';
-import { Notifications, NotificationsActive, DoneAll, Info, CheckCircle, Warning, Error as ErrorIcon, Delete, DeleteSweep } from '@mui/icons-material';
+import { Notifications, NotificationsActive, DoneAll, Info, CheckCircle, Warning, Error as ErrorIcon, DeleteSweep } from '@mui/icons-material';
 import { useNavigate } from 'react-router-dom';
 import { notificationService, type Notification } from '../../services/notificationService';
 import { socketService } from '../../services/socketService';
@@ -112,20 +110,7 @@ const NotificationBell = () => {
         }
     };
 
-    const handleDelete = async (e: React.MouseEvent, id: string) => {
-        e.stopPropagation();
-        try {
-            await notificationService.deleteNotification(id);
-            setNotifications(prev => prev.filter(n => n.id !== id));
-            // Update unread count if the deleted one was unread
-            const deleted = notifications.find(n => n.id === id);
-            if (deleted && !deleted.isRead) {
-                setUnreadCount(prev => Math.max(0, prev - 1));
-            }
-        } catch (error) {
-            console.error(error);
-        }
-    };
+
 
     const handleDeleteAll = async () => {
         if (!window.confirm('هل أنت متأكد من حذف جميع الإشعارات؟')) return;
@@ -169,24 +154,40 @@ const NotificationBell = () => {
                 }}
                 PaperProps={{
                     sx: { 
-                        width: 320, 
-                        maxHeight: 480, 
-                        borderRadius: '20px', 
-                        boxShadow: '0 10px 40px rgba(0,0,0,0.1)',
+                        width: 360, 
+                        maxHeight: 500, 
+                        borderRadius: '24px', 
+                        boxShadow: '0 12px 48px rgba(0,0,0,0.12)',
                         overflow: 'hidden',
-                        mt: 1.5
+                        mt: 1.5,
+                        border: '1px solid',
+                        borderColor: 'divider'
                     }
                 }}
             >
-                <Box p={2} display="flex" justifyContent="space-between" alignItems="center" bgcolor="background.paper" borderBottom="1px solid" borderColor="divider">
-                    <Typography variant="subtitle1" fontWeight="800" color="text.primary" sx={{ fontSize: '1rem' }}>الإشعارات</Typography>
-                    <Box display="flex" gap={0.5}>
+                <Box p={2.5} display="flex" justifyContent="space-between" alignItems="center" sx={{ bgcolor: 'background.paper', borderBottom: '1px solid', borderColor: 'divider' }}>
+                    <Box display="flex" alignItems="center" gap={1}>
+                        <Typography variant="h6" fontWeight="800" color="text.primary" sx={{ fontSize: '1.1rem' }}>الإشعارات</Typography>
+                        {unreadCount > 0 && (
+                            <Box sx={{ bgcolor: 'error.main', color: 'white', px: 1, py: 0.2, borderRadius: '12px', fontSize: '0.75rem', fontWeight: 'bold' }}>
+                                {unreadCount} جديد
+                            </Box>
+                        )}
+                    </Box>
+                    <Box display="flex" gap={1}>
                         {unreadCount > 0 && (
                             <IconButton 
                                 size="small" 
                                 onClick={handleMarkAllRead}
                                 title="تحديد الكل كمقروء"
-                                sx={{ color: 'primary.main', bgcolor: 'primary.lighter', '&:hover': { bgcolor: 'primary.soft' } }}
+                                sx={{ 
+                                    color: 'primary.main', 
+                                    bgcolor: 'primary.lighter', 
+                                    '&:hover': { bgcolor: 'primary.soft' },
+                                    width: 32,
+                                    height: 32,
+                                    borderRadius: '10px'
+                                }}
                             >
                                 <DoneAll fontSize="small" />
                             </IconButton>
@@ -196,7 +197,14 @@ const NotificationBell = () => {
                                 size="small" 
                                 onClick={handleDeleteAll}
                                 title="حذف الكل"
-                                sx={{ color: 'error.main', bgcolor: 'error.lighter', '&:hover': { bgcolor: 'error.soft' } }}
+                                sx={{ 
+                                    color: 'error.main', 
+                                    bgcolor: 'error.lighter', 
+                                    '&:hover': { bgcolor: 'error.soft' },
+                                    width: 32,
+                                    height: 32,
+                                    borderRadius: '10px'
+                                }}
                             >
                                 <DeleteSweep fontSize="small" />
                             </IconButton>
@@ -224,70 +232,66 @@ const NotificationBell = () => {
                         </Box>
                     ) : (
                         notifications.map((notification) => (
-                            <React.Fragment key={notification.id}>
+                            <Box 
+                                key={notification.id}
+                                sx={{ 
+                                    position: 'relative',
+                                    '&:hover .delete-btn': { opacity: 1 },
+                                    borderBottom: '1px solid',
+                                    borderColor: 'divider',
+                                    bgcolor: notification.isRead ? 'transparent' : 'rgba(37, 99, 235, 0.04)',
+                                    transition: 'all 0.2s',
+                                    '&:last-child': { borderBottom: 'none' }
+                                }}
+                            >
                                 <ListItemButton 
                                     alignItems="flex-start" 
                                     onClick={() => handleMarkAsRead(notification)}
-                                    sx={{ 
-                                        p: 2,
-                                        bgcolor: notification.isRead ? 'transparent' : 'rgba(37, 99, 235, 0.03)',
-                                        transition: '0.2s',
-                                        '&:hover': { bgcolor: 'rgba(0,0,0,0.02)' }
-                                    }}
+                                    sx={{ p: 2.5, gap: 2 }}
                                 >
-                                    <ListItemIcon sx={{ minWidth: 48, mt: 0.5 }}>
-                                        <Box sx={{ 
-                                            p: 1, 
-                                            borderRadius: '12px', 
-                                            bgcolor: notification.isRead ? 'grey.50' : 'primary.lighter',
-                                            display: 'flex'
-                                        }}>
-                                            {getIcon(notification.type)}
-                                        </Box>
-                                    </ListItemIcon>
-                                    <ListItemText
-                                        primary={
-                                            <Typography variant="subtitle2" fontWeight={notification.isRead ? 600 : 800} color="text.primary" sx={{ fontSize: '0.85rem' }}>
+                                    <Box sx={{ 
+                                        minWidth: 44,
+                                        width: 44,
+                                        height: 44,
+                                        borderRadius: '14px',
+                                        display: 'flex',
+                                        alignItems: 'center',
+                                        justifyContent: 'center',
+                                        bgcolor: notification.isRead ? 'grey.100' : 'white',
+                                        boxShadow: notification.isRead ? 'none' : '0 4px 12px rgba(0,0,0,0.05)',
+                                        mt: 0.5
+                                    }}>
+                                        {getIcon(notification.type)}
+                                    </Box>
+                                    
+                                    <Box flex={1}>
+                                        <Box display="flex" justifyContent="space-between" alignItems="flex-start" mb={0.5}>
+                                            <Typography variant="subtitle2" fontWeight={notification.isRead ? 600 : 800} color="text.primary" sx={{ lineHeight: 1.3 }}>
                                                 {notification.relatedRequest?.title || notification.title}
                                             </Typography>
-                                        }
-                                        secondary={
-                                            <Box component="span" sx={{ display: 'block', mt: 0.5 }}>
-                                                <Typography variant="body2" color="primary.main" fontWeight="600" component="span" sx={{ fontSize: '0.75rem', display: 'block' }}>
-                                                    {notification.relatedRequest ? getStatusLabel(notification.relatedRequest.status) : notification.message}
-                                                </Typography>
-                                                <Typography variant="caption" color="text.disabled" sx={{ fontSize: '0.7rem' }}>
-                                                    {formatDateTime(notification.createdAt)}
-                                                </Typography>
-                                            </Box>
-                                        }
-                                    />
-                                    {!notification.isRead && (
-                                        <Box sx={{ 
-                                            width: 8, 
-                                            height: 8, 
-                                            borderRadius: '50%', 
-                                            bgcolor: 'primary.main', 
-                                            mt: 1, 
-                                            ml: 1,
-                                            boxShadow: '0 0 10px rgba(37, 99, 235, 0.4)'
-                                        }} />
-                                    )}
-                                    <IconButton 
-                                        size="small" 
-                                        onClick={(e) => handleDelete(e, notification.id)}
-                                        sx={{ 
-                                            mt: 0.5, 
-                                            ml: 1, 
-                                            opacity: 0.4,
-                                            '&:hover': { opacity: 1, color: 'error.main', bgcolor: 'error.lighter' } 
-                                        }}
-                                    >
-                                        <Delete sx={{ fontSize: 16 }} />
-                                    </IconButton>
+                                            {!notification.isRead && (
+                                                <Box sx={{ 
+                                                    width: 8, 
+                                                    height: 8, 
+                                                    borderRadius: '50%', 
+                                                    bgcolor: 'primary.main',
+                                                    flexShrink: 0,
+                                                    mt: 0.8,
+                                                    boxShadow: '0 0 0 2px rgba(37, 99, 235, 0.2)'
+                                                }} />
+                                            )}
+                                        </Box>
+                                        
+                                        <Typography variant="body2" color="text.secondary" sx={{ mb: 1, fontSize: '0.85rem', lineHeight: 1.5 }}>
+                                            {notification.relatedRequest ? getStatusLabel(notification.relatedRequest.status) : notification.message}
+                                        </Typography>
+                                        
+                                        <Typography variant="caption" color="text.disabled" display="block" sx={{ fontSize: '0.75rem', fontWeight: 500 }}>
+                                            {formatDateTime(notification.createdAt)}
+                                        </Typography>
+                                    </Box>
                                 </ListItemButton>
-                                <Divider component="li" />
-                            </React.Fragment>
+                            </Box>
                         ))
                     )}
                 </List>

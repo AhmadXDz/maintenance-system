@@ -12,6 +12,8 @@ import {
     IconButton,
     Tabs,
     Tab,
+    useMediaQuery,
+    useTheme,
 } from '@mui/material';
 import { Visibility, VisibilityOff, Login as LoginIcon, PersonAdd, Work } from '@mui/icons-material';
 import { useNavigate } from 'react-router-dom';
@@ -154,6 +156,9 @@ const Login = () => {
         }
     };
 
+    const theme = useTheme();
+    const isMobile = useMediaQuery(theme.breakpoints.down('sm'));
+
     return (
         <Box
             sx={{
@@ -164,37 +169,43 @@ const Login = () => {
                 background: 'linear-gradient(135deg, #059669 0%, #047857 100%)',
                 position: 'relative',
                 overflow: 'hidden',
+                px: { xs: 1.5, sm: 3 },
+                py: { xs: 2, sm: 4 },
             }}
         >
-            {/* Animated background circles */}
-            <Box
-                sx={{
-                    position: 'absolute',
-                    top: '-10%',
-                    right: '-5%',
-                    width: '500px',
-                    height: '500px',
-                    borderRadius: '50%',
-                    background: 'rgba(255,255,255,0.1)',
-                    animation: 'float 6s ease-in-out infinite',
-                    '@keyframes float': {
-                        '0%, 100%': { transform: 'translateY(0px)' },
-                        '50%': { transform: 'translateY(-20px)' },
-                    },
-                }}
-            />
-            <Box
-                sx={{
-                    position: 'absolute',
-                    bottom: '-10%',
-                    left: '-5%',
-                    width: '400px',
-                    height: '400px',
-                    borderRadius: '50%',
-                    background: 'rgba(255,255,255,0.1)',
-                    animation: 'float 8s ease-in-out infinite',
-                }}
-            />
+            {/* Animated background circles - hidden on mobile for performance */}
+            {!isMobile && (
+                <>
+                    <Box
+                        sx={{
+                            position: 'absolute',
+                            top: '-10%',
+                            right: '-5%',
+                            width: '500px',
+                            height: '500px',
+                            borderRadius: '50%',
+                            background: 'rgba(255,255,255,0.1)',
+                            animation: 'float 6s ease-in-out infinite',
+                            '@keyframes float': {
+                                '0%, 100%': { transform: 'translateY(0px)' },
+                                '50%': { transform: 'translateY(-20px)' },
+                            },
+                        }}
+                    />
+                    <Box
+                        sx={{
+                            position: 'absolute',
+                            bottom: '-10%',
+                            left: '-5%',
+                            width: '400px',
+                            height: '400px',
+                            borderRadius: '50%',
+                            background: 'rgba(255,255,255,0.1)',
+                            animation: 'float 8s ease-in-out infinite',
+                        }}
+                    />
+                </>
+            )}
 
             <Container maxWidth="sm">
                 <motion.div
@@ -203,41 +214,43 @@ const Login = () => {
                     transition={{ duration: 0.6 }}
                 >
                     <Paper
-                        elevation={24}
+                        elevation={isMobile ? 0 : 24}
                         sx={{
-                            p: 4,
-                            borderRadius: '24px',
+                            p: { xs: 2, sm: 4 },
+                            borderRadius: { xs: '16px', sm: '24px' },
                             background: 'rgba(255, 255, 255, 0.95)',
                             backdropFilter: 'blur(10px)',
+                            width: '100%',
+                            maxWidth: { xs: '100%', sm: 'auto' },
                         }}
                     >
                         {/* Logo and Title */}
-            <Box textAlign="center" mb={4}>
-                <Box
-                    component="img"
-                    src="/hospital-logo-ahli.png"
-                    alt="شعار المستشفى الأهلي - الخليل"
-                    sx={{
-                        width: 100,
-                        height: 100,
-                        mb: 2,
-                        borderRadius: '50%',
-                        objectFit: 'contain',
-                    }}
-                    onError={(e: React.SyntheticEvent<HTMLImageElement, Event>) => {
-                        e.currentTarget.style.display = 'none';
-                    }}
-                />
-                <Typography variant="h4" fontWeight="800" gutterBottom sx={{ color: 'primary.main' }}>
-                    نظام إدارة الصيانة
-                </Typography>
-                <Typography color="text.secondary" fontWeight="600">
-                    المستشفى الأهلي - الخليل
-                </Typography>
-                <Typography variant="caption" color="text.secondary" display="block" mt={0.5}>
-                    دائرة الهندسة والصيانة
-                </Typography>
-            </Box>
+                        <Box textAlign="center" mb={{ xs: 2, sm: 4 }}>
+                            <Box
+                                component="img"
+                                src="/hospital-logo-ahli.png"
+                                alt="شعار المستشفى الأهلي - الخليل"
+                                sx={{
+                                    width: { xs: 60, sm: 100 },
+                                    height: { xs: 60, sm: 100 },
+                                    mb: { xs: 1, sm: 2 },
+                                    borderRadius: '50%',
+                                    objectFit: 'contain',
+                                }}
+                                onError={(e: React.SyntheticEvent<HTMLImageElement, Event>) => {
+                                    e.currentTarget.style.display = 'none';
+                                }}
+                            />
+                            <Typography variant="h4" fontWeight="800" gutterBottom sx={{ color: 'primary.main', fontSize: { xs: '1.25rem', sm: '2rem' } }}>
+                                نظام إدارة الصيانة
+                            </Typography>
+                            <Typography color="text.secondary" fontWeight="600" sx={{ fontSize: { xs: '0.8rem', sm: '1rem' } }}>
+                                المستشفى الأهلي - الخليل
+                            </Typography>
+                            <Typography variant="caption" color="text.secondary" display="block" mt={0.5} sx={{ fontSize: { xs: '0.7rem', sm: '0.75rem' } }}>
+                                دائرة الهندسة والصيانة
+                            </Typography>
+                        </Box>
 
                         {error && (
                             <Alert severity="error" sx={{ mb: 3, borderRadius: '12px' }} onClose={() => setError('')}>
@@ -260,28 +273,39 @@ const Login = () => {
                                     setError('');
                                 }}
                                 variant="fullWidth"
+                                sx={{ minHeight: { xs: 42, sm: 48 } }}
                             >
-                                <Tab label="تسجيل الدخول" icon={<LoginIcon />} iconPosition="start" />
-                                <Tab label="إنشاء حساب فني" icon={<PersonAdd />} iconPosition="start" />
+                                <Tab 
+                                    label={isMobile ? 'دخول' : 'تسجيل الدخول'}
+                                    icon={<LoginIcon sx={{ fontSize: { xs: 18, sm: 24 } }} />}
+                                    iconPosition="start"
+                                    sx={{ fontSize: { xs: '0.8rem', sm: '0.875rem' }, minHeight: { xs: 42, sm: 48 }, py: { xs: 0.5, sm: 1 } }}
+                                />
+                                <Tab 
+                                    label={isMobile ? 'حساب جديد' : 'إنشاء حساب فني'}
+                                    icon={<PersonAdd sx={{ fontSize: { xs: 18, sm: 24 } }} />}
+                                    iconPosition="start"
+                                    sx={{ fontSize: { xs: '0.8rem', sm: '0.875rem' }, minHeight: { xs: 42, sm: 48 }, py: { xs: 0.5, sm: 1 } }}
+                                />
                             </Tabs>
                         </Box>
 
                         {/* Login Tab */}
                         <TabPanel value={tabValue} index={0}>
-                            {/* Quick Employee Access - Moved Here for visibility */}
-                            <Box mb={4}>
+                            {/* Quick Employee Access */}
+                            <Box mb={{ xs: 2.5, sm: 4 }}>
                                 <Button
                                     fullWidth
                                     variant="contained"
-                                    size="large"
+                                    size={isMobile ? 'medium' : 'large'}
                                     onClick={handleQuickEmployeeLogin}
                                     disabled={loading}
-                                    startIcon={<Work />}
+                                    startIcon={<Work sx={{ fontSize: { xs: 20, sm: 24 } }} />}
                                     sx={{
-                                        py: 2,
-                                        fontSize: '1.1rem',
+                                        py: { xs: 1.5, sm: 2 },
+                                        fontSize: { xs: '0.95rem', sm: '1.1rem' },
                                         fontWeight: 700,
-                                        borderRadius: '16px',
+                                        borderRadius: { xs: '12px', sm: '16px' },
                                         background: 'linear-gradient(135deg, #10B981 0%, #059669 100%)',
                                         boxShadow: '0 8px 24px rgba(16, 185, 129, 0.4)',
                                         '&:hover': {
@@ -289,19 +313,22 @@ const Login = () => {
                                             transform: 'translateY(-2px)',
                                             boxShadow: '0 12px 28px rgba(16, 185, 129, 0.5)',
                                         },
+                                        '&:active': {
+                                            transform: 'scale(0.98)',
+                                        },
                                         transition: 'all 0.3s ease',
                                     }}
                                 >
-                                    {loading ? <CircularProgress size={24} color="inherit" /> : 'دخول سريع للموظفين'}
+                                    {loading ? <CircularProgress size={22} color="inherit" /> : 'دخول سريع للموظفين'}
                                 </Button>
-                                <Typography variant="caption" color="text.secondary" align="center" display="block" mt={1}>
+                                <Typography variant="caption" color="text.secondary" align="center" display="block" mt={1} sx={{ fontSize: { xs: '0.7rem', sm: '0.75rem' } }}>
                                     اضغط هنا للدخول الفوري كـ "موظف عام"
                                 </Typography>
                             </Box>
 
-                            <Box display="flex" alignItems="center" mb={3}>
+                            <Box display="flex" alignItems="center" mb={{ xs: 2, sm: 3 }}>
                                 <Box flex={1} height="1px" bgcolor="divider" />
-                                <Typography variant="body2" color="text.secondary" px={2}>
+                                <Typography variant="body2" color="text.secondary" px={2} sx={{ fontSize: { xs: '0.75rem', sm: '0.875rem' }, whiteSpace: 'nowrap' }}>
                                     أو تسجيل الدخول اليدوي
                                 </Typography>
                                 <Box flex={1} height="1px" bgcolor="divider" />
@@ -443,14 +470,14 @@ const Login = () => {
                         </TabPanel>
 
                         {/* Footer */}
-            <Box sx={{ mt: 4, textAlign: 'center' }}>
-                <Typography variant="caption" color="text.secondary" display="block">
-                    دائرة الهندسة والصيانة - المستشفى الأهلي - الخليل
-                </Typography>
-                <Typography variant="caption" color="text.secondary" display="block" mt={0.5}>
-                    📞 +970-2-229-2247 | 🌐 www.ahli.org
-                </Typography>
-            </Box>
+                        <Box sx={{ mt: { xs: 2, sm: 4 }, textAlign: 'center' }}>
+                            <Typography variant="caption" color="text.secondary" display="block" sx={{ fontSize: { xs: '0.65rem', sm: '0.75rem' } }}>
+                                دائرة الهندسة والصيانة - المستشفى الأهلي - الخليل
+                            </Typography>
+                            <Typography variant="caption" color="text.secondary" display="block" mt={0.5} sx={{ fontSize: { xs: '0.65rem', sm: '0.75rem' } }}>
+                                📞 +970-2-229-247 | 🌐 www.ahli.org
+                            </Typography>
+                        </Box>
                     </Paper>
                 </motion.div>
             </Container>

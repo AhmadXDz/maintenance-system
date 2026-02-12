@@ -23,7 +23,14 @@ import {
     Grid,
     InputAdornment,
     Chip,
-    Tooltip
+    Tooltip,
+    useMediaQuery,
+    useTheme,
+    Slide,
+    Card,
+    CardContent,
+    Divider,
+    Stack,
 } from '@mui/material';
 import {
     Add,
@@ -63,6 +70,8 @@ const InventoryManagement = () => {
     const [parts, setParts] = useState<SparePart[]>([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState('');
+    const theme = useTheme();
+    const isMobile = useMediaQuery(theme.breakpoints.down('sm'));
     const [openDialog, setOpenDialog] = useState(false);
     const [formData, setFormData] = useState<Partial<SparePart>>(emptyForm);
     const [editingId, setEditingId] = useState<string | null>(null);
@@ -264,89 +273,159 @@ const InventoryManagement = () => {
                         />
                     </Box>
 
-                    <TableContainer sx={{ maxHeight: 600 }}>
-                        <Table stickyHeader>
-                            <TableHead>
-                                <TableRow>
-                                    <TableCell sx={{ fontWeight: 700, bgcolor: 'background.default' }}>اسم القطعة</TableCell>
-                                    <TableCell sx={{ fontWeight: 700, bgcolor: 'background.default' }}>الوصف</TableCell>
-                                    <TableCell align="center" sx={{ fontWeight: 700, bgcolor: 'background.default' }}>الكمية المتوفرة</TableCell>
-                                    <TableCell align="center" sx={{ fontWeight: 700, bgcolor: 'background.default' }}>الوحدة</TableCell>
-                                    <TableCell align="center" sx={{ fontWeight: 700, bgcolor: 'background.default' }}>السعر</TableCell>
-                                    <TableCell align="center" sx={{ fontWeight: 700, bgcolor: 'background.default' }}>الإجراءات</TableCell>
-                                </TableRow>
-                            </TableHead>
-                            <TableBody>
-                                {loading ? (
-                                    <TableRow>
-                                        <TableCell colSpan={6} align="center" sx={{ py: 8 }}>
-                                            <CircularProgress size={24} />
-                                        </TableCell>
-                                    </TableRow>
-                                ) : filteredParts.length === 0 ? (
-                                    <TableRow>
-                                        <TableCell colSpan={6}>
-                                            <EmptyState
-                                                icon={<Inventory sx={{ fontSize: 48, color: 'inherit' }} />}
-                                                title="لا توجد قطع غيار"
-                                                description={searchQuery ? "لا توجد نتائج مطابقة للبحث" : "يمكنك إضافة قطع غيار جديدة للبدء"}
-                                                actionLabel={!searchQuery && user?.role === 'ADMIN' ? 'إضافة قطعة جديدة' : undefined}
-                                                onAction={!searchQuery && user?.role === 'ADMIN' ? handleOpenCreate : undefined}
-                                            />
-                                        </TableCell>
-                                    </TableRow>
-                                ) : (
-                                    filteredParts.map((part) => (
-                                        <TableRow key={part.id} hover sx={{ transition: '0.2s' }}>
-                                            <TableCell sx={{ fontWeight: 'bold' }}>{part.name}</TableCell>
-                                            <TableCell>
-                                                <Typography variant="body2" color="text.secondary" sx={{ maxWidth: 200, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                                                    {part.description || '-'}
-                                                </Typography>
-                                            </TableCell>
-                                            <TableCell align="center">
+                    {isMobile ? (
+                        <Stack spacing={2}>
+                            {loading ? (
+                                <CircularProgress sx={{ mx: 'auto', my: 4 }} />
+                            ) : filteredParts.length === 0 ? (
+                                <EmptyState
+                                    icon={<Inventory sx={{ fontSize: 48, color: 'inherit' }} />}
+                                    title="لا توجد قطع غيار"
+                                    description={searchQuery ? "لا توجد نتائج مطابقة للبحث" : "يمكنك إضافة قطع غيار جديدة للبدء"}
+                                    actionLabel={!searchQuery && user?.role === 'ADMIN' ? 'إضافة قطعة جديدة' : undefined}
+                                    onAction={!searchQuery && user?.role === 'ADMIN' ? handleOpenCreate : undefined}
+                                />
+                            ) : (
+                                filteredParts.map((part) => (
+                                    <Card key={part.id} sx={{ borderRadius: '16px', boxShadow: '0 2px 12px rgba(0,0,0,0.06)' }}>
+                                        <CardContent sx={{ p: 2 }}>
+                                            <Box display="flex" justifyContent="space-between" alignItems="flex-start" mb={1}>
+                                                <Box>
+                                                    <Typography variant="subtitle1" fontWeight="800">
+                                                        {part.name}
+                                                    </Typography>
+                                                    <Typography variant="body2" color="text.secondary" noWrap sx={{ maxWidth: 200 }}>
+                                                        {part.description || '-'}
+                                                    </Typography>
+                                                </Box>
                                                 <Chip 
                                                     label={formatNumber(part.stock)} 
                                                     color={part.stock <= part.minStock ? 'error' : 'success'}
                                                     variant={part.stock <= part.minStock ? 'filled' : 'outlined'}
                                                     size="small"
-                                                    sx={{ fontWeight: 'bold', minWidth: 40 }}
+                                                    sx={{ fontWeight: 'bold', minWidth: 40, height: 24 }}
                                                 />
-                                            </TableCell>
-                                            <TableCell align="center">
-                                                <Chip label={part.unit} size="small" sx={{ bgcolor: 'action.hover' }} />
-                                            </TableCell>
-                                            <TableCell align="center">{formatCurrency(part.cost || 0)}</TableCell>
-                                            <TableCell align="center">
-                                                {user?.role === 'ADMIN' && (
-                                                    <Box display="flex" justifyContent="center" gap={1} sx={{ whiteSpace: 'nowrap', minWidth: 100 }}>
-                                                        <Tooltip title="تعديل">
-                                                            <IconButton 
-                                                                size="small"
-                                                                onClick={() => handleOpenEdit(part)}
-                                                                sx={{ bgcolor: 'primary.light', color: 'primary.main', '&:hover': { bgcolor: 'primary.main', color: 'white' } }}
-                                                            >
-                                                                <Edit fontSize="small" />
-                                                            </IconButton>
-                                                        </Tooltip>
-                                                        <Tooltip title="حذف">
-                                                            <IconButton 
-                                                                size="small"
-                                                                onClick={() => handleDelete(part.id)}
-                                                                sx={{ bgcolor: 'error.light', color: 'error.main', '&:hover': { bgcolor: 'error.main', color: 'white' } }}
-                                                            >
-                                                                <Delete fontSize="small" />
-                                                            </IconButton>
-                                                        </Tooltip>
+                                            </Box>
+                                            
+                                            <Box display="flex" gap={1} mb={2} flexWrap="wrap">
+                                                <Chip label={`${part.unit}`} size="small" sx={{ bgcolor: 'action.hover', borderRadius: '8px' }} />
+                                                <Chip label={formatCurrency(part.cost || 0)} size="small" variant="outlined" sx={{ borderRadius: '8px', borderColor: 'primary.main', color: 'primary.main', fontWeight: 700 }} />
+                                            </Box>
+
+                                            {user?.role === 'ADMIN' && (
+                                                <>
+                                                    <Divider sx={{ my: 1.5 }} />
+                                                    <Box display="flex" justifyContent="flex-end" gap={1}>
+                                                        <Button 
+                                                            size="small"
+                                                            variant="outlined"
+                                                            onClick={() => handleOpenEdit(part)}
+                                                            startIcon={<Edit />}
+                                                            sx={{ borderRadius: '10px' }}
+                                                        >
+                                                            تعديل
+                                                        </Button>
+                                                        <IconButton 
+                                                            size="small"
+                                                            onClick={() => handleDelete(part.id)}
+                                                            color="error"
+                                                            sx={{ bgcolor: 'error.lighter', borderRadius: '10px' }}
+                                                        >
+                                                            <Delete fontSize="small" />
+                                                        </IconButton>
                                                     </Box>
-                                                )}
+                                                </>
+                                            )}
+                                        </CardContent>
+                                    </Card>
+                                ))
+                            )}
+                        </Stack>
+                    ) : (
+                        <TableContainer sx={{ maxHeight: 600 }}>
+                            <Table stickyHeader>
+                                <TableHead>
+                                    <TableRow>
+                                        <TableCell sx={{ fontWeight: 700, bgcolor: 'background.default' }}>اسم القطعة</TableCell>
+                                        <TableCell sx={{ fontWeight: 700, bgcolor: 'background.default' }}>الوصف</TableCell>
+                                        <TableCell align="center" sx={{ fontWeight: 700, bgcolor: 'background.default' }}>الكمية المتوفرة</TableCell>
+                                        <TableCell align="center" sx={{ fontWeight: 700, bgcolor: 'background.default' }}>الوحدة</TableCell>
+                                        <TableCell align="center" sx={{ fontWeight: 700, bgcolor: 'background.default' }}>السعر</TableCell>
+                                        <TableCell align="center" sx={{ fontWeight: 700, bgcolor: 'background.default' }}>الإجراءات</TableCell>
+                                    </TableRow>
+                                </TableHead>
+                                <TableBody>
+                                    {loading ? (
+                                        <TableRow>
+                                            <TableCell colSpan={6} align="center" sx={{ py: 8 }}>
+                                                <CircularProgress size={24} />
                                             </TableCell>
                                         </TableRow>
-                                    ))
-                                )}
-                            </TableBody>
-                        </Table>
-                    </TableContainer>
+                                    ) : filteredParts.length === 0 ? (
+                                        <TableRow>
+                                            <TableCell colSpan={6}>
+                                                <EmptyState
+                                                    icon={<Inventory sx={{ fontSize: 48, color: 'inherit' }} />}
+                                                    title="لا توجد قطع غيار"
+                                                    description={searchQuery ? "لا توجد نتائج مطابقة للبحث" : "يمكنك إضافة قطع غيار جديدة للبدء"}
+                                                    actionLabel={!searchQuery && user?.role === 'ADMIN' ? 'إضافة قطعة جديدة' : undefined}
+                                                    onAction={!searchQuery && user?.role === 'ADMIN' ? handleOpenCreate : undefined}
+                                                />
+                                            </TableCell>
+                                        </TableRow>
+                                    ) : (
+                                        filteredParts.map((part) => (
+                                            <TableRow key={part.id} hover sx={{ transition: '0.2s' }}>
+                                                <TableCell sx={{ fontWeight: 'bold' }}>{part.name}</TableCell>
+                                                <TableCell>
+                                                    <Typography variant="body2" color="text.secondary" sx={{ maxWidth: 200, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                                                        {part.description || '-'}
+                                                    </Typography>
+                                                </TableCell>
+                                                <TableCell align="center">
+                                                    <Chip 
+                                                        label={formatNumber(part.stock)} 
+                                                        color={part.stock <= part.minStock ? 'error' : 'success'}
+                                                        variant={part.stock <= part.minStock ? 'filled' : 'outlined'}
+                                                        size="small"
+                                                        sx={{ fontWeight: 'bold', minWidth: 40 }}
+                                                    />
+                                                </TableCell>
+                                                <TableCell align="center">
+                                                    <Chip label={part.unit} size="small" sx={{ bgcolor: 'action.hover' }} />
+                                                </TableCell>
+                                                <TableCell align="center">{formatCurrency(part.cost || 0)}</TableCell>
+                                                <TableCell align="center">
+                                                    {user?.role === 'ADMIN' && (
+                                                        <Box display="flex" justifyContent="center" gap={1} sx={{ whiteSpace: 'nowrap', minWidth: 100 }}>
+                                                            <Tooltip title="تعديل">
+                                                                <IconButton 
+                                                                    size="small"
+                                                                    onClick={() => handleOpenEdit(part)}
+                                                                    sx={{ bgcolor: 'primary.light', color: 'primary.main', '&:hover': { bgcolor: 'primary.main', color: 'white' } }}
+                                                                >
+                                                                    <Edit fontSize="small" />
+                                                                </IconButton>
+                                                            </Tooltip>
+                                                            <Tooltip title="حذف">
+                                                                <IconButton 
+                                                                    size="small"
+                                                                    onClick={() => handleDelete(part.id)}
+                                                                    sx={{ bgcolor: 'error.light', color: 'error.main', '&:hover': { bgcolor: 'error.main', color: 'white' } }}
+                                                                >
+                                                                    <Delete fontSize="small" />
+                                                                </IconButton>
+                                                            </Tooltip>
+                                                        </Box>
+                                                    )}
+                                                </TableCell>
+                                            </TableRow>
+                                        ))
+                                    )}
+                                </TableBody>
+                            </Table>
+                        </TableContainer>
+                    )}
                 </Paper>
 
                 {/* Dialog */}
@@ -355,8 +434,11 @@ const InventoryManagement = () => {
                     onClose={() => setOpenDialog(false)} 
                     fullWidth 
                     maxWidth="sm"
+                    fullScreen={isMobile}
+                    TransitionComponent={isMobile ? Slide : undefined}
+                    TransitionProps={isMobile ? { direction: 'up' } as any : undefined}
                     PaperProps={{
-                        sx: { borderRadius: '24px', p: 1 }
+                        sx: { borderRadius: isMobile ? 0 : '24px', p: isMobile ? 0 : 1 }
                     }}
                 >
                     <DialogTitle sx={{ fontWeight: 800, fontSize: '1.5rem', pb: 1 }}>

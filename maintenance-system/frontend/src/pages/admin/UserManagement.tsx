@@ -22,11 +22,16 @@ import {
     CircularProgress,
     Snackbar,
     Tooltip,
-
     Stack,
     Tabs,
     Tab,
-    InputAdornment
+    useMediaQuery,
+    useTheme,
+    Slide,
+    Card,
+    CardContent,
+    InputAdornment,
+    Divider,
 } from '@mui/material';
 import {
     PersonAdd,
@@ -97,6 +102,8 @@ const UserManagement = () => {
     const [users, setUsers] = useState<User[]>([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState('');
+    const theme = useTheme();
+    const isMobile = useMediaQuery(theme.breakpoints.down('sm'));
     const [openDialog, setOpenDialog] = useState(false);
     const [formData, setFormData] = useState<UserFormData>(emptyForm);
     const [saving, setSaving] = useState(false);
@@ -383,140 +390,233 @@ const UserManagement = () => {
                             exit={{ opacity: 0, y: -10 }}
                             transition={{ duration: 0.2 }}
                         >
-                            <TableContainer sx={{ maxHeight: 600 }}>
-                        <Table stickyHeader>
-                            <TableHead>
-                                <TableRow>
-                                    <TableCell sx={{ fontWeight: 700, bgcolor: 'background.default' }}>المستخدم</TableCell>
-                                    <TableCell sx={{ fontWeight: 700, bgcolor: 'background.default' }}>معلومات الاتصال</TableCell>
-                                    <TableCell sx={{ fontWeight: 700, bgcolor: 'background.default' }}>الدور</TableCell>
-                                    <TableCell sx={{ fontWeight: 700, bgcolor: 'background.default' }}>القسم</TableCell>
-                                    <TableCell sx={{ fontWeight: 700, bgcolor: 'background.default' }}>الحالة</TableCell>
-                                    <TableCell align="center" sx={{ fontWeight: 700, bgcolor: 'background.default' }}>الإجراءات</TableCell>
-                                </TableRow>
-                            </TableHead>
-                            <TableBody>
+                            {isMobile ? (
+                                <Stack spacing={2}>
                                     {loading ? (
-                                        <TableRow>
-                                            <TableCell colSpan={6} align="center" sx={{ py: 8 }}>
-                                                <CircularProgress />
-                                            </TableCell>
-                                        </TableRow>
+                                        <CircularProgress sx={{ mx: 'auto', my: 4 }} />
                                     ) : filteredUsers.length === 0 ? (
-                                        <TableRow>
-                                            <TableCell colSpan={6}>
-                                                <EmptyState 
-                                                    title="لا يوجد مستخدمين" 
-                                                    description={searchQuery ? "لم يتم العثور على نتائج للبحث" : "لا يوجد مستخدمين مطابقين لهذه الفئة"} 
-                                                    icon={<Person sx={{ fontSize: 48, color: 'inherit' }} />} 
-                                                />
-                                            </TableCell>
-                                        </TableRow>
+                                        <EmptyState 
+                                            title="لا يوجد مستخدمين" 
+                                            description={searchQuery ? "لم يتم العثور على نتائج للبحث" : "لا يوجد مستخدمين مطابقين لهذه الفئة"} 
+                                            icon={<Person sx={{ fontSize: 48, color: 'inherit' }} />} 
+                                        />
                                     ) : (
                                         filteredUsers.map((user) => (
-                                            <TableRow 
-                                                key={user.id} 
-                                                hover
-                                                sx={{ '&:last-child td, &:last-child th': { border: 0 }, transition: '0.2s', cursor: 'pointer' }}
-                                            >
-                                                <TableCell>
-                                                    <Stack direction="row" spacing={2} alignItems="center">
-                                                        <Box 
-                                                            sx={{ 
-                                                                width: 40, height: 40, 
-                                                                borderRadius: '12px', 
-                                                                bgcolor: user.role === 'ADMIN' ? 'error.main' : user.role === 'TECHNICIAN' ? 'warning.main' : 'primary.main',
-                                                                color: '#ffffff',
-                                                                display: 'flex', alignItems: 'center', justifyContent: 'center'
-                                                            }}
-                                                        >
-                                                            {user.role === 'ADMIN' ? <AdminPanelSettings fontSize="small" /> : user.role === 'TECHNICIAN' ? <Engineering fontSize="small" /> : <Person fontSize="small" />}
+                                            <Card key={user.id} sx={{ borderRadius: '16px', boxShadow: '0 2px 12px rgba(0,0,0,0.06)' }}>
+                                                <CardContent sx={{ p: 2 }}>
+                                                    <Box display="flex" justifyContent="space-between" alignItems="flex-start" mb={2}>
+                                                        <Box display="flex" gap={2}>
+                                                            <Box 
+                                                                sx={{ 
+                                                                    width: 48, height: 48, 
+                                                                    borderRadius: '14px', 
+                                                                    bgcolor: user.role === 'ADMIN' ? 'error.main' : user.role === 'TECHNICIAN' ? 'warning.main' : 'primary.main',
+                                                                    color: '#ffffff',
+                                                                    display: 'flex', alignItems: 'center', justifyContent: 'center'
+                                                                }}
+                                                            >
+                                                                {user.role === 'ADMIN' ? <AdminPanelSettings /> : user.role === 'TECHNICIAN' ? <Engineering /> : <Person />}
+                                                            </Box>
+                                                            <Box>
+                                                                <Typography variant="subtitle1" fontWeight="800">
+                                                                    {user.fullName}
+                                                                    {isProtectedAccount(user.username) && (
+                                                                        <Shield sx={{ fontSize: 16, color: 'warning.main', ml: 0.5, verticalAlign: 'middle' }} />
+                                                                    )}
+                                                                </Typography>
+                                                                <Typography variant="body2" color="text.secondary">@{user.username}</Typography>
+                                                            </Box>
                                                         </Box>
-                                                        <Box>
-                                                            <Typography variant="subtitle2" fontWeight="700">
-                                                                {user.fullName}
-                                                                {isProtectedAccount(user.username) && (
-                                                                    <Tooltip title="حساب أساسي">
-                                                                        <Shield sx={{ fontSize: 14, color: 'warning.main', ml: 0.5, verticalAlign: 'middle' }} />
-                                                                    </Tooltip>
-                                                                )}
-                                                            </Typography>
-                                                            <Typography variant="caption" color="text.secondary">@{user.username}</Typography>
-                                                        </Box>
-                                                    </Stack>
-                                                </TableCell>
-                                                <TableCell>
-                                                    <Typography variant="body2">{user.email}</Typography>
-                                                </TableCell>
-                                                <TableCell>
-                                                    <Chip 
-                                                       label={roleLabels[user.role] || user.role} 
-                                                       color={user.role === 'ADMIN' ? 'error' : user.role === 'TECHNICIAN' ? 'warning' : 'primary'}
-                                                       size="small"
-                                                       sx={{ fontWeight: 600, borderRadius: '8px' }}
-                                                   />
-                                                </TableCell>
-                                                <TableCell>
-                                                    <Typography variant="body2" color="text.secondary">{user.department || '-'}</Typography>
-                                                </TableCell>
-                                                <TableCell>
-                                                    <Chip 
-                                                        label={user.isActive ? 'نشط' : (user.role === 'TECHNICIAN' ? 'بانتظار الموافقة' : 'معطل')} 
-                                                        color={user.isActive ? 'success' : (user.role === 'TECHNICIAN' ? 'warning' : 'default')}
-                                                        size="small"
-                                                        sx={{ fontWeight: 600, borderRadius: '8px' }}
-                                                    />
-                                                </TableCell>
-                                                 <TableCell align="center">
-                                                    {isProtectedAccount(user.username) ? (
-                                                        <Tooltip title="حساب محمي">
-                                                            <span>
-                                                                <IconButton disabled size="small"><Block fontSize="small" /></IconButton>
-                                                            </span>
-                                                        </Tooltip>
-                                                    ) : (
-                                                        <Box display="flex" justifyContent="center">
-                                                            <Tooltip title={user.isActive ? 'تعطيل الحساب' : 'تفعيل الحساب'}>
-                                                                <IconButton 
+                                                        <Chip 
+                                                            label={user.isActive ? 'نشط' : (user.role === 'TECHNICIAN' ? 'بانتظار الموافقة' : 'معطل')} 
+                                                            color={user.isActive ? 'success' : (user.role === 'TECHNICIAN' ? 'warning' : 'default')}
+                                                            size="small"
+                                                            sx={{ fontWeight: 700, borderRadius: '8px', height: 24 }}
+                                                        />
+                                                    </Box>
+                                                    
+                                                    <Box display="flex" gap={1} mb={2} flexWrap="wrap">
+                                                        <Chip 
+                                                            label={roleLabels[user.role] || user.role} 
+                                                            size="small"
+                                                            variant="outlined"
+                                                            color={user.role === 'ADMIN' ? 'error' : user.role === 'TECHNICIAN' ? 'warning' : 'primary'}
+                                                            sx={{ borderRadius: '8px' }}
+                                                        />
+                                                        {user.department && <Chip label={user.department} size="small" variant="outlined" sx={{ borderRadius: '8px' }} />}
+                                                        <Chip label={user.email} size="small" variant="outlined" sx={{ borderRadius: '8px' }} />
+                                                    </Box>
+
+                                                    <Divider sx={{ my: 1.5 }} />
+
+                                                    <Box display="flex" justifyContent="flex-end" gap={1}>
+                                                        {!isProtectedAccount(user.username) && (
+                                                            <>
+                                                                <Button
+                                                                    variant={user.isActive ? "outlined" : "contained"}
+                                                                    color={user.isActive ? "error" : "success"}
+                                                                    size="small"
                                                                     onClick={() => handleToggleStatus(user)}
-                                                                    color={user.isActive ? 'error' : 'success'}
-                                                                    sx={{ 
-                                                                        bgcolor: user.isActive ? 'error.light' : 'success.light',
-                                                                        color: user.isActive ? 'error.dark' : 'success.dark',
-                                                                        '&:hover': { bgcolor: user.isActive ? 'error.main' : 'success.main', color: 'white' },
-                                                                        borderRadius: '8px'
-                                                                    }}
+                                                                    startIcon={user.isActive ? <Block /> : <CheckCircle />}
+                                                                    sx={{ borderRadius: '10px' }}
                                                                 >
-                                                                    {user.isActive ? <Block fontSize="small" /> : <CheckCircle fontSize="small" />}
-                                                                </IconButton>
-                                                            </Tooltip>
-                                                            
-                                                            <Tooltip title="حذف المستخدم">
+                                                                    {user.isActive ? 'تعطيل' : 'تفعيل'}
+                                                                </Button>
                                                                 <IconButton 
                                                                     onClick={(e) => {
                                                                         e.stopPropagation();
                                                                         setDeleteConfirm({ open: true, user });
                                                                     }}
-                                                                    sx={{ 
-                                                                        ml: 1,
-                                                                        bgcolor: 'grey.100',
-                                                                        color: 'error.main',
-                                                                        '&:hover': { bgcolor: 'error.main', color: 'white' },
-                                                                        borderRadius: '8px'
-                                                                    }}
+                                                                    size="small"
+                                                                    color="error"
+                                                                    sx={{ bgcolor: 'error.lighter', borderRadius: '10px' }}
                                                                 >
                                                                     <Delete fontSize="small" />
                                                                 </IconButton>
-                                                            </Tooltip>
-                                                        </Box>
-                                                    )}
-                                                </TableCell>
-                                            </TableRow>
+                                                            </>
+                                                        )}
+                                                    </Box>
+                                                </CardContent>
+                                            </Card>
                                         ))
                                     )}
-                            </TableBody>
-                        </Table>
-                    </TableContainer>
+                                </Stack>
+                            ) : (
+                                <TableContainer sx={{ maxHeight: 600 }}>
+                                    <Table stickyHeader>
+                                        <TableHead>
+                                            <TableRow>
+                                                <TableCell sx={{ fontWeight: 700, bgcolor: 'background.default' }}>المستخدم</TableCell>
+                                                <TableCell sx={{ fontWeight: 700, bgcolor: 'background.default' }}>معلومات الاتصال</TableCell>
+                                                <TableCell sx={{ fontWeight: 700, bgcolor: 'background.default' }}>الدور</TableCell>
+                                                <TableCell sx={{ fontWeight: 700, bgcolor: 'background.default' }}>القسم</TableCell>
+                                                <TableCell sx={{ fontWeight: 700, bgcolor: 'background.default' }}>الحالة</TableCell>
+                                                <TableCell align="center" sx={{ fontWeight: 700, bgcolor: 'background.default' }}>الإجراءات</TableCell>
+                                            </TableRow>
+                                        </TableHead>
+                                        <TableBody>
+                                                {loading ? (
+                                                    <TableRow>
+                                                        <TableCell colSpan={6} align="center" sx={{ py: 8 }}>
+                                                            <CircularProgress />
+                                                        </TableCell>
+                                                    </TableRow>
+                                                ) : filteredUsers.length === 0 ? (
+                                                    <TableRow>
+                                                        <TableCell colSpan={6}>
+                                                            <EmptyState 
+                                                                title="لا يوجد مستخدمين" 
+                                                                description={searchQuery ? "لم يتم العثور على نتائج للبحث" : "لا يوجد مستخدمين مطابقين لهذه الفئة"} 
+                                                                icon={<Person sx={{ fontSize: 48, color: 'inherit' }} />} 
+                                                            />
+                                                        </TableCell>
+                                                    </TableRow>
+                                                ) : (
+                                                    filteredUsers.map((user) => (
+                                                        <TableRow 
+                                                            key={user.id} 
+                                                            hover
+                                                            sx={{ '&:last-child td, &:last-child th': { border: 0 }, transition: '0.2s', cursor: 'pointer' }}
+                                                        >
+                                                            <TableCell>
+                                                                <Stack direction="row" spacing={2} alignItems="center">
+                                                                    <Box 
+                                                                        sx={{ 
+                                                                            width: 40, height: 40, 
+                                                                            borderRadius: '12px', 
+                                                                            bgcolor: user.role === 'ADMIN' ? 'error.main' : user.role === 'TECHNICIAN' ? 'warning.main' : 'primary.main',
+                                                                            color: '#ffffff',
+                                                                            display: 'flex', alignItems: 'center', justifyContent: 'center'
+                                                                        }}
+                                                                    >
+                                                                        {user.role === 'ADMIN' ? <AdminPanelSettings fontSize="small" /> : user.role === 'TECHNICIAN' ? <Engineering fontSize="small" /> : <Person fontSize="small" />}
+                                                                    </Box>
+                                                                    <Box>
+                                                                        <Typography variant="subtitle2" fontWeight="700">
+                                                                            {user.fullName}
+                                                                            {isProtectedAccount(user.username) && (
+                                                                                <Tooltip title="حساب أساسي">
+                                                                                    <Shield sx={{ fontSize: 14, color: 'warning.main', ml: 0.5, verticalAlign: 'middle' }} />
+                                                                                </Tooltip>
+                                                                            )}
+                                                                        </Typography>
+                                                                        <Typography variant="caption" color="text.secondary">@{user.username}</Typography>
+                                                                    </Box>
+                                                                </Stack>
+                                                            </TableCell>
+                                                            <TableCell>
+                                                                <Typography variant="body2">{user.email}</Typography>
+                                                            </TableCell>
+                                                            <TableCell>
+                                                                <Chip 
+                                                                   label={roleLabels[user.role] || user.role} 
+                                                                   color={user.role === 'ADMIN' ? 'error' : user.role === 'TECHNICIAN' ? 'warning' : 'primary'}
+                                                                   size="small"
+                                                                   sx={{ fontWeight: 600, borderRadius: '8px' }}
+                                                               />
+                                                            </TableCell>
+                                                            <TableCell>
+                                                                <Typography variant="body2" color="text.secondary">{user.department || '-'}</Typography>
+                                                            </TableCell>
+                                                            <TableCell>
+                                                                <Chip 
+                                                                    label={user.isActive ? 'نشط' : (user.role === 'TECHNICIAN' ? 'بانتظار الموافقة' : 'معطل')} 
+                                                                    color={user.isActive ? 'success' : (user.role === 'TECHNICIAN' ? 'warning' : 'default')}
+                                                                    size="small"
+                                                                    sx={{ fontWeight: 600, borderRadius: '8px' }}
+                                                                />
+                                                            </TableCell>
+                                                            <TableCell align="center">
+                                                                {isProtectedAccount(user.username) ? (
+                                                                    <Tooltip title="حساب محمي">
+                                                                        <span>
+                                                                            <IconButton disabled size="small"><Block fontSize="small" /></IconButton>
+                                                                        </span>
+                                                                    </Tooltip>
+                                                                ) : (
+                                                                    <Box display="flex" justifyContent="center">
+                                                                        <Tooltip title={user.isActive ? 'تعطيل الحساب' : 'تفعيل الحساب'}>
+                                                                            <IconButton 
+                                                                                onClick={() => handleToggleStatus(user)}
+                                                                                color={user.isActive ? 'error' : 'success'}
+                                                                                sx={{ 
+                                                                                    bgcolor: user.isActive ? 'error.light' : 'success.light',
+                                                                                    color: user.isActive ? 'error.dark' : 'success.dark',
+                                                                                    '&:hover': { bgcolor: user.isActive ? 'error.main' : 'success.main', color: 'white' },
+                                                                                    borderRadius: '8px'
+                                                                                }}
+                                                                            >
+                                                                                {user.isActive ? <Block fontSize="small" /> : <CheckCircle fontSize="small" />}
+                                                                            </IconButton>
+                                                                        </Tooltip>
+                                                                        
+                                                                        <Tooltip title="حذف المستخدم">
+                                                                            <IconButton 
+                                                                                onClick={(e) => {
+                                                                                    e.stopPropagation();
+                                                                                    setDeleteConfirm({ open: true, user });
+                                                                                }}
+                                                                                sx={{ 
+                                                                                    ml: 1,
+                                                                                    bgcolor: 'grey.100',
+                                                                                    color: 'error.main',
+                                                                                    '&:hover': { bgcolor: 'error.main', color: 'white' },
+                                                                                    borderRadius: '8px'
+                                                                                }}
+                                                                            >
+                                                                                <Delete fontSize="small" />
+                                                                            </IconButton>
+                                                                        </Tooltip>
+                                                                    </Box>
+                                                                )}
+                                                            </TableCell>
+                                                        </TableRow>
+                                                    ))
+                                                )}
+                                        </TableBody>
+                                    </Table>
+                                </TableContainer>
+                            )}
                         </motion.div>
                     </AnimatePresence>
                 </Paper>
@@ -528,8 +628,11 @@ const UserManagement = () => {
                 onClose={() => setOpenDialog(false)} 
                 fullWidth 
                 maxWidth="sm"
+                fullScreen={isMobile}
+                TransitionComponent={isMobile ? Slide : undefined}
+                TransitionProps={isMobile ? { direction: 'up' } as any : undefined}
                 PaperProps={{
-                    sx: { borderRadius: '24px', p: 1 }
+                    sx: { borderRadius: isMobile ? 0 : '24px', p: isMobile ? 0 : 1 }
                 }}
             >
                 <DialogTitle sx={{ fontWeight: 800, fontSize: '1.5rem', pb: 1, display: 'flex', alignItems: 'center', gap: 1 }}>

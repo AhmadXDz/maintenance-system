@@ -96,72 +96,111 @@ const Sidebar: React.FC<SidebarProps> = ({ open, onClose, variant = 'temporary' 
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'space-between',
+          minHeight: 80,
         }}
       >
-        <Box display="flex" alignItems="center" gap={1}>
-          <LocalHospital sx={{ fontSize: 28 }} />
+        <Box display="flex" alignItems="center" gap={1.5}>
+          <Box
+            sx={{
+              bgcolor: 'rgba(255,255,255,0.2)',
+              p: 1,
+              borderRadius: '12px',
+              display: 'flex',
+              border: '1px solid rgba(255,255,255,0.3)'
+            }}
+          >
+            <LocalHospital sx={{ fontSize: 24 }} />
+          </Box>
           <Box>
-            <Typography variant="subtitle2" fontWeight="700">
-              دائرة الصيانة
+            <Typography variant="subtitle1" fontWeight="800" sx={{ lineHeight: 1.2 }}>
+              نظام الصيانة
             </Typography>
-            <Typography variant="caption" sx={{ opacity: 0.9 }}>
+            <Typography variant="caption" sx={{ opacity: 0.8, fontWeight: 500 }}>
               المستشفى الأهلي
             </Typography>
           </Box>
         </Box>
         {isMobile && (
-          <IconButton onClick={onClose} sx={{ color: 'white' }}>
+          <IconButton 
+            onClick={onClose} 
+            sx={{ 
+              color: 'white',
+              bgcolor: 'rgba(255,255,255,0.1)',
+              '&:hover': { bgcolor: 'rgba(255,255,255,0.2)' }
+            }}
+          >
             <ChevronRight />
           </IconButton>
         )}
       </Box>
 
       {/* القائمة */}
-      <List sx={{ flex: 1, px: 1, py: 2 }}>
-        {menuItems.map((item, index) => {
-          const isActive = location.pathname === item.path || (item.path !== '/' && location.pathname.startsWith(item.path));
-          return (
-            <ListItem key={index} disablePadding sx={{ mb: 0.5 }}>
-              <ListItemButton
-                onClick={() => handleNavigation(item.path)}
-                sx={{
-                  borderRadius: 2,
-                  mb: 0.5,
-                  backgroundColor: isActive ? 'primary.main' : 'transparent',
-                  color: isActive ? 'white' : 'text.primary',
-                  '&:hover': {
-                    backgroundColor: isActive ? 'primary.dark' : 'action.hover',
-                  },
-                  transition: 'all 0.3s ease',
-                }}
-              >
-                <ListItemIcon
+      <Box sx={{ flex: 1, overflowY: 'auto', px: 1.5, py: 3 }}>
+        <Typography 
+            variant="overline" 
+            sx={{ 
+                px: 2, 
+                mb: 1, 
+                display: 'block', 
+                color: 'text.secondary', 
+                fontWeight: 700,
+                letterSpacing: 1.2
+            }}
+        >
+            القائمة الرئيسية
+        </Typography>
+        <List sx={{ px: 0 }}>
+          {menuItems.map((item, index) => {
+            const isActive = location.pathname === item.path || (item.path !== '/' && location.pathname.startsWith(item.path));
+            return (
+              <ListItem key={index} disablePadding sx={{ mb: 1 }}>
+                <ListItemButton
+                  onClick={() => handleNavigation(item.path)}
                   sx={{
-                    color: isActive ? 'white' : 'primary.main',
-                    minWidth: 40,
+                    borderRadius: '12px',
+                    py: 1.2,
+                    backgroundColor: isActive ? 'primary.light' : 'transparent',
+                    color: isActive ? 'primary.main' : 'text.primary',
+                    '&:hover': {
+                      backgroundColor: isActive ? 'primary.light' : 'action.hover',
+                    },
+                    border: isActive ? '1px solid' : '1px solid transparent',
+                    borderColor: 'primary.main',
+                    transition: 'all 0.2s ease',
                   }}
                 >
-                  {item.icon}
-                </ListItemIcon>
-                <ListItemText
-                  primary={item.text}
-                  primaryTypographyProps={{
-                    fontWeight: isActive ? 700 : 600,
-                    fontSize: '0.95rem',
-                  }}
-                />
-              </ListItemButton>
-            </ListItem>
-          );
-        })}
-      </List>
+                  <ListItemIcon
+                    sx={{
+                      color: isActive ? 'primary.main' : 'text.secondary',
+                      minWidth: 42,
+                      '& svg': { fontSize: 22 }
+                    }}
+                  >
+                    {item.icon}
+                  </ListItemIcon>
+                  <ListItemText
+                    primary={item.text}
+                    primaryTypographyProps={{
+                      fontWeight: isActive ? 800 : 600,
+                      fontSize: '0.925rem',
+                    }}
+                  />
+                </ListItemButton>
+              </ListItem>
+            );
+          })}
+        </List>
+      </Box>
 
-      <Divider />
+      <Divider sx={{ opacity: 0.6 }} />
 
       {/* Footer */}
-      <Box sx={{ p: 2, textAlign: 'center' }}>
-        <Typography variant="caption" color="text.secondary">
-          نظام إدارة الصيانة v1.0
+      <Box sx={{ p: 2.5, textAlign: 'center' }}>
+        <Typography variant="caption" color="text.secondary" sx={{ fontWeight: 600, opacity: 0.7 }}>
+            دائرة الهندسة والصيانة
+            <Box component="span" sx={{ display: 'block', mt: 0.5, fontSize: '0.7rem' }}>
+                الإصدار 1.0.2
+            </Box>
         </Typography>
       </Box>
     </Box>

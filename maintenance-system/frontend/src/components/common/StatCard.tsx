@@ -1,4 +1,4 @@
-import { Card, CardContent, Typography, Box, Skeleton } from '@mui/material';
+import { Card, CardContent, Typography, Box, Skeleton, useMediaQuery, useTheme } from '@mui/material';
 import { motion } from 'framer-motion';
 import type { ReactNode } from 'react';
 
@@ -16,16 +16,93 @@ interface StatCardProps {
 }
 
 const StatCard = ({ title, value, icon, color, loading, subtitle, trend }: StatCardProps) => {
+    const theme = useTheme();
+    const isMobile = useMediaQuery(theme.breakpoints.down('sm'));
+
     if (loading) {
         return (
-            <Card sx={{ height: '100%', borderRadius: '16px' }}>
-                <CardContent>
-                    <Skeleton variant="rectangular" height={100} />
+            <Card sx={{ height: '100%', borderRadius: { xs: '12px', sm: '16px' } }}>
+                <CardContent sx={{ p: { xs: 1.5, sm: 3 } }}>
+                    <Skeleton variant="rectangular" height={isMobile ? 50 : 100} sx={{ borderRadius: '8px' }} />
                 </CardContent>
             </Card>
         );
     }
 
+    // Mobile: Compact horizontal strip
+    if (isMobile) {
+        return (
+            <motion.div
+                initial={{ opacity: 0, y: 10 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.3 }}
+                style={{ height: '100%' }}
+            >
+                <Card
+                    sx={{
+                        height: '100%',
+                        borderRadius: '12px',
+                        border: `1.5px solid ${color}18`,
+                        background: `linear-gradient(135deg, ${color}08 0%, ${color}03 100%)`,
+                        boxShadow: 'none',
+                    }}
+                >
+                    <CardContent sx={{ p: '10px 14px !important' }}>
+                        <Box display="flex" alignItems="center" gap={1.5}>
+                            <Box
+                                sx={{
+                                    width: 38,
+                                    height: 38,
+                                    borderRadius: '10px',
+                                    bgcolor: `${color}15`,
+                                    display: 'flex',
+                                    alignItems: 'center',
+                                    justifyContent: 'center',
+                                    color: color,
+                                    flexShrink: 0,
+                                    '& svg': { fontSize: 20 }
+                                }}
+                            >
+                                {icon}
+                            </Box>
+                            <Box flex={1} minWidth={0}>
+                                <Typography 
+                                    variant="caption" 
+                                    color="text.secondary" 
+                                    fontWeight="600"
+                                    sx={{ fontSize: '0.7rem', lineHeight: 1.2 }}
+                                >
+                                    {title}
+                                </Typography>
+                                <Typography 
+                                    fontWeight="800" 
+                                    color={color}
+                                    sx={{ fontSize: '1.25rem', lineHeight: 1.2 }}
+                                >
+                                    {value}
+                                </Typography>
+                            </Box>
+                            {trend && (
+                                <Typography
+                                    variant="caption"
+                                    sx={{
+                                        color: trend.isPositive ? '#10B981' : '#EF4444',
+                                        fontWeight: 700,
+                                        fontSize: '0.7rem',
+                                        flexShrink: 0,
+                                    }}
+                                >
+                                    {trend.isPositive ? '↑' : '↓'} {Math.abs(trend.value)}%
+                                </Typography>
+                            )}
+                        </Box>
+                    </CardContent>
+                </Card>
+            </motion.div>
+        );
+    }
+
+    // Desktop/Tablet: Full vertical card
     return (
         <motion.div
             initial={{ opacity: 0, y: 20 }}
@@ -47,7 +124,7 @@ const StatCard = ({ title, value, icon, color, loading, subtitle, trend }: StatC
                     },
                 }}
             >
-                <CardContent>
+                <CardContent sx={{ p: 3 }}>
                     <Box display="flex" justifyContent="space-between" alignItems="flex-start" mb={2}>
                         <Box>
                             <Typography variant="body2" color="text.secondary" fontWeight="600" mb={0.5}>

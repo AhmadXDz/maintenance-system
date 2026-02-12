@@ -67,24 +67,25 @@ const HospitalHeader: React.FC<HospitalHeaderProps> = ({ showFullInfo = true }) 
       sx={{
         background: 'linear-gradient(135deg, #059669 0%, #047857 100%)',
         color: 'white',
-        width: '80%',
+        width: { xs: '95%', md: '80%' },
         mx: 'auto',
-        top: 16,
-        borderRadius: 4,
-        boxShadow: '0 8px 32px rgba(5, 150, 105, 0.2)',
+        top: { xs: 8, md: 16 },
+        borderRadius: { xs: 3, md: 4 },
+        boxShadow: { xs: '0 4px 16px rgba(5, 150, 105, 0.15)', md: '0 8px 32px rgba(5, 150, 105, 0.2)' },
+        mb: { xs: 3, md: 4 }, // Add margin bottom to separate from content
       }}
     >
-      <Toolbar sx={{ justifyContent: 'space-between', py: 1 }}>
+      <Toolbar sx={{ justifyContent: 'space-between', py: { xs: 0.5, md: 1 }, minHeight: { xs: 56, md: 64 } }}>
         {/* معلومات المستشفى - يسار */}
-        <Box display="flex" alignItems="center" gap={2}>
+        <Box display="flex" alignItems="center" gap={{ xs: 1, md: 2 }}>
           {/* الشعار */}
           <Box
             component="img"
             src="/hospital-logo-ahli.png"
             alt="شعار المستشفى الأهلي"
             sx={{
-              width: 50,
-              height: 50,
+              width: { xs: 36, md: 50 },
+              height: { xs: 36, md: 50 },
               objectFit: 'contain',
               borderRadius: '50%',
             }}
@@ -99,7 +100,7 @@ const HospitalHeader: React.FC<HospitalHeaderProps> = ({ showFullInfo = true }) 
               variant="h6"
               fontWeight="800"
               sx={{
-                fontSize: { xs: '1rem', md: '1.25rem' },
+                fontSize: { xs: '0.9rem', md: '1.25rem' },
                 lineHeight: 1.2,
               }}
             >
@@ -123,7 +124,7 @@ const HospitalHeader: React.FC<HospitalHeaderProps> = ({ showFullInfo = true }) 
                 <Box display="flex" alignItems="center" gap={0.5}>
                   <Phone sx={{ fontSize: 14 }} />
                   <Typography variant="caption" sx={{ opacity: 0.9 }} dir="ltr">
-                    +970-2-229-2247
+                    +970-2-229-247
                   </Typography>
                 </Box>
               </Stack>

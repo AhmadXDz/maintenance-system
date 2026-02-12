@@ -20,8 +20,13 @@ import {
     DialogContent,
     DialogActions,
     TextField,
-    MenuItem
+    MenuItem,
+    useMediaQuery,
+    useTheme,
+    Slide
 } from '@mui/material';
+import type { TransitionProps } from '@mui/material/transitions';
+import React from 'react';
 import {
     ArrowForward,
     Schedule,
@@ -32,7 +37,8 @@ import {
     Build,
     Add,
     Print,
-    Phone
+    Phone,
+    Close
 } from '@mui/icons-material';
 
 import { requestService, type Request } from '../services/requestService';
@@ -49,6 +55,15 @@ import EmptyState from '../components/common/EmptyState';
 import PageContainer from '../components/layout/PageContainer';
 import PageTransition from '../components/common/PageTransition';
 
+const Transition = React.forwardRef(function Transition(
+  props: TransitionProps & {
+    children: React.ReactElement;
+  },
+  ref: React.Ref<unknown>,
+) {
+  return <Slide direction="up" ref={ref} {...props} />;
+});
+
 const RequestDetail = () => {
     const { id } = useParams<{ id: string }>();
     const navigate = useNavigate();
@@ -62,6 +77,8 @@ const RequestDetail = () => {
     const [partQuantity, setPartQuantity] = useState(1);
     const [submittingPart, setSubmittingPart] = useState(false);
     const componentRef = useRef<HTMLDivElement>(null);
+    const theme = useTheme();
+    const isMobile = useMediaQuery(theme.breakpoints.down('sm'));
 
 
     const handlePrint = useReactToPrint({
@@ -223,7 +240,7 @@ const RequestDetail = () => {
                         <ArrowForward />
                     </IconButton>
                     <Box>
-                        <Typography variant="h4" fontWeight="800" color="primary.main">تفاصيل الطلب #{request.requestNumber}</Typography>
+                        <Typography variant={isMobile ? "h6" : "h4"} fontWeight="800" color="primary.main">تفاصيل الطلب #{request.requestNumber}</Typography>
                         <Typography variant="body2" color="text.secondary">تتبع حالة الطلب والتحديثات والمستندات المرتبطة</Typography>
                     </Box>
                 </Box>
@@ -457,8 +474,25 @@ const RequestDetail = () => {
                 </Grid>
 
                  {/* Add Spare Part Dialog */}
-                 <Dialog open={openPartDialog} onClose={() => setOpenPartDialog(false)} fullWidth maxWidth="xs" PaperProps={{ sx: { borderRadius: '24px' } }}>
-                    <DialogTitle fontWeight="bold">إضافة قطع غيار</DialogTitle>
+                 <Dialog 
+                    open={openPartDialog} 
+                    onClose={() => setOpenPartDialog(false)} 
+                    fullWidth 
+                    maxWidth="xs" 
+                    fullScreen={isMobile}
+                    TransitionComponent={isMobile ? Transition : undefined}
+                    PaperProps={{ sx: { borderRadius: isMobile ? 0 : '24px' } }}
+                >
+                    <DialogTitle fontWeight="bold" sx={{ pt: isMobile ? 3 : 2 }}>
+                        <Box display="flex" justifyContent="space-between" alignItems="center">
+                            إضافة قطع غيار
+                            {isMobile && (
+                                <IconButton onClick={() => setOpenPartDialog(false)} edge="end">
+                                    <Close />
+                                </IconButton>
+                            )}
+                        </Box>
+                    </DialogTitle>
                     <DialogContent>
                         <Box mt={2}>
                             <TextField

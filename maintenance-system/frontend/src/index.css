@@ -1,0 +1,252 @@
+@import url("https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&family=Tajawal:wght@400;500;700;800&display=swap");
+
+/* ===========================
+   متغيرات الألوان الطبية - المستشفى الأهلي الخليل
+   =========================== */
+:root {
+  /* الألوان الأساسية */
+  --medical-green: #059669;
+  --medical-green-light: #10b981;
+  --medical-green-dark: #047857;
+  --medical-green-lighter: #d1fae5;
+
+  --medical-blue: #0284c7;
+  --medical-blue-light: #0ea5e9;
+  --medical-blue-dark: #0369a1;
+  --medical-blue-lighter: #e0f2fe;
+
+  /* ألوان الحالات */
+  --status-urgent: #dc2626;
+  --status-pending: #f59e0b;
+  --status-in-progress: #3b82f6;
+  --status-completed: #059669;
+  --status-cancelled: #6b7280;
+
+  /* Gradients */
+  --primary-gradient: linear-gradient(135deg, #059669 0%, #047857 100%);
+  --secondary-gradient: linear-gradient(135deg, #0284c7 0%, #0369a1 100%);
+  --success-gradient: linear-gradient(135deg, #10b981 0%, #059669 100%);
+
+  /* Glass Effects */
+  --surface-glass: rgba(255, 255, 255, 0.85);
+  --surface-glass-light: rgba(255, 255, 255, 0.95);
+  --border-glass: rgba(255, 255, 255, 0.3);
+
+  /* الخلفيات */
+  --bg-default: #f9fafb;
+  --bg-paper: #ffffff;
+  --bg-light: #f3f4f6;
+
+  /* النصوص */
+  --text-primary: #1f2937;
+  --text-secondary: #6b7280;
+  --text-disabled: #9ca3af;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  background-color: var(--bg-default) !important;
+  font-family: "Cairo", "Tajawal", sans-serif !important;
+  color: var(--text-primary);
+  overflow-x: hidden;
+}
+
+/* RTL Helpers */
+[dir="rtl"] {
+  text-align: right;
+}
+
+/* ===========================
+   Animations
+   =========================== */
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes slideInRight {
+  from {
+    opacity: 0;
+    transform: translateX(-20px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes pulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.7;
+  }
+}
+
+@keyframes shimmer {
+  0% {
+    background-position: -1000px 0;
+  }
+  100% {
+    background-position: 1000px 0;
+  }
+}
+
+.animate-fade-in {
+  animation: fadeIn 0.5s ease-out forwards;
+}
+
+.animate-slide-in {
+  animation: slideInRight 0.4s ease-out forwards;
+}
+
+/* ===========================
+   Medical Glass Panel
+   =========================== */
+.glass-panel {
+  background: var(--surface-glass);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid var(--border-glass);
+  box-shadow: 0 8px 32px 0 rgba(5, 150, 105, 0.08);
+}
+
+.glass-panel-light {
+  background: var(--surface-glass-light);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid rgba(255, 255, 255, 0.5);
+  box-shadow: 0 4px 24px 0 rgba(5, 150, 105, 0.06);
+}
+
+/* ===========================
+   Hover Effects
+   =========================== */
+.hover-lift {
+  transition:
+    transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1),
+    box-shadow 0.2s ease;
+}
+
+.hover-lift:hover {
+  transform: translateY(-5px);
+  box-shadow: 0 12px 24px rgba(5, 150, 105, 0.15) !important;
+}
+
+.hover-scale {
+  transition: transform 0.2s ease;
+}
+
+.hover-scale:hover {
+  transform: scale(1.02);
+}
+
+/* ===========================
+   Status Badges
+   =========================== */
+.status-badge {
+  padding: 4px 12px;
+  border-radius: 12px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.status-urgent {
+  background-color: #fee2e2;
+  color: var(--status-urgent);
+}
+
+.status-pending {
+  background-color: #fef3c7;
+  color: #d97706;
+}
+
+.status-in-progress {
+  background-color: #dbeafe;
+  color: var(--status-in-progress);
+}
+
+.status-completed {
+  background-color: var(--medical-green-lighter);
+  color: var(--medical-green-dark);
+}
+
+.status-cancelled {
+  background-color: #f3f4f6;
+  color: var(--status-cancelled);
+}
+
+/* ===========================
+   Custom Scrollbar
+   =========================== */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--medical-green-light) transparent;
+}
+
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--medical-green-light);
+  border-radius: 10px;
+  transition: background 0.3s ease;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--medical-green);
+}
+
+/* ===========================
+   Utility Classes
+   =========================== */
+.medical-gradient {
+  background: var(--primary-gradient);
+  color: white;
+}
+
+.text-gradient {
+  background: var(--primary-gradient);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+.shadow-medical {
+  box-shadow: 0 4px 16px rgba(5, 150, 105, 0.15);
+}
+
+.border-medical {
+  border: 2px solid var(--medical-green-lighter);
+}
+
+/* ===========================
+   Loading States
+   =========================== */
+.skeleton {
+  background: linear-gradient(90deg, #f0f0f0 0px, #f8f8f8 40px, #f0f0f0 80px);
+  background-size: 1000px;
+  animation: shimmer 2s infinite;
+}
+
+.pulse {
+  animation: pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+}

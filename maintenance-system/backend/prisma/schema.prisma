@@ -1,0 +1,268 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id               String                @id @default(uuid())
+  username         String                @unique
+  email            String                @unique
+  password         String
+  fullName         String                @map("full_name")
+  role             UserRole
+  department       String?
+  phone            String?
+  isActive         Boolean               @default(true) @map("is_active")
+  createdAt        DateTime              @default(now()) @map("created_at")
+  updatedAt        DateTime              @updatedAt @map("updated_at")
+  auditLogs        AuditLog[]
+  comments         Comment[]
+  reports          MaintenanceReport[]
+  assignedRequests MaintenanceRequest[]  @relation("TechnicianRequests")
+  requestsCreated  MaintenanceRequest[]  @relation("RequesterRequests")
+  createdSchedules MaintenanceSchedule[] @relation("CreatedSchedules")
+  notifications    Notification[]
+  ratingsGiven     Rating[]              @relation("RequesterRatings")
+  ratingsReceived  Rating[]              @relation("TechnicianRatings")
+  refreshTokens    RefreshToken[]
+
+  @@map("users")
+}
+
+model MaintenanceRequest {
+  id                   String              @id @default(uuid())
+  requestNumber        String              @unique @map("request_number")
+  title                String
+  description          String
+  category             RequestCategory
+  priority             RequestPriority     @default(MEDIUM)
+  status               RequestStatus       @default(NEW)
+  location             String
+  floor                String?
+  roomNumber           String?             @map("room_number")
+  department           String?
+  impact               RequestImpact       @default(MINOR)
+  contactPhone        String?             @map("contact_phone")
+  requesterName       String?             @map("requester_name")
+  images              String[]
+  requesterId          String              @map("requester_id")
+  assignedTechnicianId String?             @map("assigned_technician_id")
+  createdAt            DateTime            @default(now()) @map("created_at")
+  updatedAt            DateTime            @updatedAt @map("updated_at")
+  startedAt            DateTime?           @map("started_at")
+  completedAt          DateTime?           @map("completed_at")
+  estimatedCompletion  DateTime?           @map("estimated_completion")
+  checklists           Checklist[]
+  comments             Comment[]
+  reports              MaintenanceReport[]
+  assignedTechnician   User?               @relation("TechnicianRequests", fields: [assignedTechnicianId], references: [id])
+  requester            User                @relation("RequesterRequests", fields: [requesterId], references: [id])
+  notifications        Notification[]
+  rating               Rating?
+  spareParts           SparePartUsage[]
+
+  @@map("maintenance_requests")
+}
+
+model MaintenanceReport {
+  id              String             @id @default(uuid())
+  requestId       String             @map("request_id")
+  technicianId    String             @map("technician_id")
+  workDescription String             @map("work_description")
+  materialsUsed   String?            @map("materials_used")
+  cost            Decimal?           @db.Decimal(10, 2)
+  timeSpent       Int?               @map("time_spent")
+  isCompleted     Boolean            @default(false) @map("is_completed")
+  failureReason   String?            @map("failure_reason")
+  beforeImages    String[]           @map("before_images")
+  afterImages     String[]           @map("after_images")
+  notes           String?
+  createdAt       DateTime           @default(now()) @map("created_at")
+  request         MaintenanceRequest @relation(fields: [requestId], references: [id], onDelete: Cascade)
+  technician      User               @relation(fields: [technicianId], references: [id])
+
+  @@map("maintenance_reports")
+}
+
+model Comment {
+  id        String             @id @default(uuid())
+  requestId String             @map("request_id")
+  userId    String             @map("user_id")
+  comment   String
+  createdAt DateTime           @default(now()) @map("created_at")
+  request   MaintenanceRequest @relation(fields: [requestId], references: [id], onDelete: Cascade)
+  user      User               @relation(fields: [userId], references: [id])
+
+  @@map("comments")
+}
+
+model Notification {
+  id               String              @id @default(uuid())
+  userId           String              @map("user_id")
+  title            String
+  message          String
+  type             NotificationType    @default(INFO)
+  isRead           Boolean             @default(false) @map("is_read")
+  relatedRequestId String?             @map("related_request_id")
+  createdAt        DateTime            @default(now()) @map("created_at")
+  relatedRequest   MaintenanceRequest? @relation(fields: [relatedRequestId], references: [id])
+  user             User                @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("notifications")
+}
+
+model AuditLog {
+  id         String   @id @default(uuid())
+  userId     String?  @map("user_id")
+  action     String
+  entityType String   @map("entity_type")
+  entityId   String?  @map("entity_id")
+  oldValue   Json?    @map("old_value")
+  newValue   Json?    @map("new_value")
+  ipAddress  String?  @map("ip_address")
+  createdAt  DateTime @default(now()) @map("created_at")
+  user       User?    @relation(fields: [userId], references: [id])
+
+  @@map("audit_log")
+}
+
+model SparePart {
+  id          String           @id @default(uuid())
+  name        String           @unique
+  description String?
+  unit        String           @default("pcs")
+  stock       Int              @default(0)
+  minStock    Int              @default(5) @map("min_stock")
+  cost        Decimal?         @db.Decimal(10, 2)
+  createdAt   DateTime         @default(now()) @map("created_at")
+  updatedAt   DateTime         @updatedAt @map("updated_at")
+  usages      SparePartUsage[]
+
+  @@map("spare_parts")
+}
+
+model SparePartUsage {
+  id        String             @id @default(uuid())
+  requestId String             @map("request_id")
+  partId    String             @map("part_id")
+  quantity  Int                @default(1)
+  createdAt DateTime           @default(now()) @map("created_at")
+  part      SparePart          @relation(fields: [partId], references: [id])
+  request   MaintenanceRequest @relation(fields: [requestId], references: [id])
+
+  @@map("spare_part_usage")
+}
+
+model Rating {
+  id           String             @id @default(uuid())
+  requestId    String             @unique @map("request_id")
+  createdAt    DateTime           @default(now()) @map("created_at")
+  comment      String?
+  requesterId  String             @map("requester_id")
+  score        Int                @default(5)
+  technicianId String             @map("technician_id")
+  request      MaintenanceRequest @relation(fields: [requestId], references: [id])
+  requester    User               @relation("RequesterRatings", fields: [requesterId], references: [id])
+  technician   User               @relation("TechnicianRatings", fields: [technicianId], references: [id])
+
+  @@map("ratings")
+}
+
+model Checklist {
+  id          String             @id @default(uuid())
+  requestId   String             @map("request_id")
+  item        String
+  isCompleted Boolean            @default(false) @map("is_completed")
+  request     MaintenanceRequest @relation(fields: [requestId], references: [id])
+
+  @@map("checklists")
+}
+
+model MaintenanceSchedule {
+  id          String            @id @default(uuid())
+  title       String
+  description String?
+  frequency   ScheduleFrequency
+  startDate   DateTime          @map("start_date")
+  nextRun     DateTime          @map("next_run")
+  lastRun     DateTime?         @map("last_run")
+  isActive    Boolean           @default(true) @map("is_active")
+  priority    RequestPriority   @default(MEDIUM)
+  category    RequestCategory   @default(OTHER)
+  location    String
+  department  String?
+  createdById String            @map("created_by_id")
+  createdAt   DateTime          @default(now()) @map("created_at")
+  updatedAt   DateTime          @updatedAt @map("updated_at")
+  createdBy   User              @relation("CreatedSchedules", fields: [createdById], references: [id])
+
+  @@map("maintenance_schedules")
+}
+
+model RefreshToken {
+  id        String   @id @default(uuid())
+  token     String   @unique
+  userId    String   @map("user_id")
+  expiresAt DateTime @map("expires_at")
+  createdAt DateTime @default(now()) @map("created_at")
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("refresh_tokens")
+}
+
+enum UserRole {
+  ADMIN
+  TECHNICIAN
+  EMPLOYEE
+}
+
+enum RequestCategory {
+  ELECTRICAL
+  PLUMBING
+  HVAC
+  FURNITURE
+  EQUIPMENT
+  OTHER
+}
+
+enum RequestPriority {
+  URGENT
+  HIGH
+  MEDIUM
+  LOW
+}
+
+enum RequestStatus {
+  NEW
+  UNDER_REVIEW
+  APPROVED
+  IN_PROGRESS
+  ON_HOLD
+  COMPLETED
+  CANCELLED
+}
+
+enum RequestImpact {
+  CRITICAL
+  MAJOR
+  MINOR
+  NONE
+}
+
+enum NotificationType {
+  INFO
+  SUCCESS
+  WARNING
+  ERROR
+}
+
+enum ScheduleFrequency {
+  DAILY
+  WEEKLY
+  MONTHLY
+  YEARLY
+}

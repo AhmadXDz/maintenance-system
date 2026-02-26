@@ -1,7 +1,7 @@
 import { Button, type ButtonProps } from '@mui/material';
 import { colors } from '../../theme';
 
-type GradientType = 'primary' | 'secondary' | 'warm' | 'cool' | 'danger';
+type GradientType = 'primary' | 'accent' | 'warm' | 'cool' | 'danger';
 
 interface GradientButtonProps extends Omit<ButtonProps, 'variant'> {
     gradient?: GradientType;
@@ -19,7 +19,7 @@ const GradientButton = ({
 }: GradientButtonProps) => {
     const gradientMap: Record<GradientType, string> = {
         primary: colors.gradients.primary,
-        secondary: colors.gradients.secondary,
+        accent: colors.gradients.accent,
         warm: colors.gradients.warm,
         cool: colors.gradients.cool,
         danger: colors.gradients.danger,

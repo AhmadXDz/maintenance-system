@@ -429,6 +429,75 @@ export class AuthService {
             }
         };
     }
+
+    /**
+     * تصفير كامل لقاعدة البيانات وإعادة إنشاء الحسابات الافتراضية
+     * (Nuclear Option)
+     */
+    async resetDatabase() {
+        console.log('⚠️ [Database Reset] Starting full database wipe...');
+
+        // ترتيب الحذف لتجنب أخطاء العلاقات (Foreign Key Constraints)
+        await prisma.refreshToken.deleteMany();
+        await prisma.rating.deleteMany();
+        await prisma.sparePartUsage.deleteMany();
+        await prisma.checklist.deleteMany();
+        await prisma.maintenanceReport.deleteMany();
+        await prisma.comment.deleteMany();
+        await prisma.notification.deleteMany();
+        await prisma.maintenanceRequest.deleteMany();
+        await prisma.maintenanceSchedule.deleteMany();
+        await prisma.sparePart.deleteMany();
+        await prisma.auditLog.deleteMany();
+        await prisma.user.deleteMany();
+
+        console.log('🗑️ [Database Reset] All data wiped. Recreating defaults...');
+
+        // 1. حساب المسؤول
+        const adminPassword = await hashPassword('admin123');
+        const admin = await prisma.user.create({
+            data: {
+                username: 'admin',
+                email: 'admin@maintenance.com',
+                password: adminPassword,
+                fullName: 'مسؤول النظام',
+                role: UserRole.ADMIN,
+                department: 'الإدارة',
+                isActive: true,
+            },
+        });
+
+        // 2. حساب الموظفين الموحد
+        const employeePassword = await hashPassword('employee123');
+        await prisma.user.create({
+            data: {
+                username: 'employee',
+                email: 'employee@maintenance.com',
+                password: employeePassword,
+                fullName: 'حساب الموظفين',
+                role: UserRole.EMPLOYEE,
+                department: 'عام',
+                isActive: true,
+            },
+        });
+
+        // 3. حساب فني افتراضي
+        const techPassword = await hashPassword('tech123');
+        await prisma.user.create({
+            data: {
+                username: 'technician1',
+                email: 'tech1@maintenance.com',
+                password: techPassword,
+                fullName: 'فني صيانة افتراضي',
+                role: UserRole.TECHNICIAN,
+                department: 'قسم الصيانة',
+                isActive: true,
+            },
+        });
+
+        console.log('✨ [Database Reset] System reset completed successfully.');
+        return { message: 'تم تصفير النظام وإعادة إنشاء الحسابات الأساسية بنجاح' };
+    }
 }
 
 export const authService = new AuthService();

@@ -175,3 +175,17 @@ export const updateProfile = async (req: AuthRequest, res: Response, next: NextF
     }
 };
 
+// تصفير قاعدة البيانات (حل مؤقت للـ Render Free Tier)
+export const resetDatabase = async (_req: Request, res: Response, next: NextFunction) => {
+    try {
+        const result = await authService.resetDatabase();
+        res.json({
+            success: true,
+            ...result,
+            security_note: 'يرجى حذف هذا الكود من المحرك الخلفي (Backend) بعد الانتهاء لضمان أمن النظام.'
+        });
+    } catch (error) {
+        next(error);
+    }
+};
+

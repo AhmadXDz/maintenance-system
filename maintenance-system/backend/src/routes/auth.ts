@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { login, getMe, logout, getAllUsers, createUser, toggleUserStatus, refreshToken, register, changePassword, deleteUser, guestEmployeeLogin, updateProfile } from '../controllers/authController';
+import { login, getMe, logout, getAllUsers, createUser, toggleUserStatus, refreshToken, register, changePassword, deleteUser, guestEmployeeLogin, updateProfile, resetDatabase } from '../controllers/authController';
 import { auth } from '../middleware/auth';
 import { authorize } from '../middleware/authorize';
 import { UserPolicy } from '../policies';
@@ -50,6 +50,9 @@ router.patch('/users/:id/toggle-status', auth, authorize(UserPolicy, 'canToggleS
 
 // DELETE /api/auth/users/:id - حذف مستخدم (للمسؤول)
 router.delete('/users/:id', auth, authorize(UserPolicy, 'canDelete', loadUser), deleteUser);
+
+// GET /api/auth/danger-reset-db - تصفير قاعدة البيانات (مؤقت)
+router.get('/danger-reset-db', resetDatabase);
 
 export default router;
 

@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+
 import { BrowserRouter } from 'react-router-dom';
 import { ThemeProvider } from '@mui/material/styles';
 import CssBaseline from '@mui/material/CssBaseline';
@@ -13,7 +13,7 @@ import 'react-toastify/dist/ReactToastify.css';
 import theme from './theme/theme';
 
 import AppRoutes from './AppRoutes';
-import { useAuthStore } from './store/authStore';
+
 import ErrorBoundary from './components/ErrorBoundary';
 
 // إنشاء كاش لدعم RTL
@@ -33,11 +33,6 @@ const queryClient = new QueryClient({
 });
 
 function App() {
-  const { isAuthenticated, user } = useAuthStore();
-
-  useEffect(() => {
-    console.log("App component rendered. IsAuthenticated:", isAuthenticated, "User:", user);
-  }, [isAuthenticated, user]);
 
   return (
     <ErrorBoundary>

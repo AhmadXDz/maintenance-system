@@ -46,15 +46,15 @@ const Header = () => {
                 bgcolor: 'white', 
                 borderBottom: '1px solid', 
                 borderColor: 'divider',
-                py: 2,
-                mb: 6,
+                py: { xs: 1.5, sm: 2 },
+                mb: { xs: 3, sm: 4, md: 6 },
                 position: 'sticky',
                 top: 0,
                 zIndex: 10,
                 boxShadow: '0 2px 10px rgba(0,0,0,0.02)'
             }}
         >
-            <Container maxWidth="lg">
+            <Container maxWidth="lg" sx={{ px: { xs: 2, sm: 3 } }}>
                 <Box display="flex" justifyContent="space-between" alignItems="center">
                     <Box 
                         display="flex" 
@@ -65,10 +65,10 @@ const Header = () => {
                     >
                         <Avatar 
                             src="/hospital-logo.png" 
-                            sx={{ width: 45, height: 45, bgcolor: 'white', p: 0.5, border: '1px solid #eee' }}
+                            sx={{ width: { xs: 40, md: 45 }, height: { xs: 40, md: 45 }, bgcolor: 'white', p: 0.5, border: '1px solid #eee' }}
                             imgProps={{ onError: (e) => (e.target as HTMLImageElement).src = 'https://cdn-icons-png.flaticon.com/512/3063/3063176.png' }}
                         />
-                        <Box>
+                        <Box sx={{ display: { xs: 'none', sm: 'block' } }}>
                             <Typography variant="h6" fontWeight="800" color="primary.dark" sx={{ lineHeight: 1.2 }}>
                                 المستشفى الأهلي
                             </Typography>
@@ -81,7 +81,7 @@ const Header = () => {
                     <Stack direction="row" spacing={1} alignItems="center">
                         <NotificationBell />
                         
-                        <Divider orientation="vertical" flexItem sx={{ mx: 1, height: 24, my: 'auto' }} />
+                        <Divider orientation="vertical" flexItem sx={{ mx: 1, height: 24, my: 'auto', display: { xs: 'none', sm: 'block' } }} />
                         
                         <Box 
                             onClick={handleClick}
@@ -89,12 +89,12 @@ const Header = () => {
                                 display: 'flex', 
                                 alignItems: 'center', 
                                 cursor: 'pointer',
-                                p: 1,
+                                p: { xs: 0.5, sm: 1 },
                                 borderRadius: '12px',
                                 '&:hover': { bgcolor: 'grey.50' }
                             }}
                         >
-                            <Box textAlign="left" sx={{ mr: 1.5 }}>
+                            <Box textAlign="left" sx={{ mr: 1.5, display: { xs: 'none', md: 'block' } }}>
                                 <Typography variant="body2" fontWeight="700">{user?.fullName}</Typography>
                                 <Typography variant="caption" color="text.secondary" display="block">
                                     {user?.role === 'ADMIN' ? 'مسؤول النظام' : user?.role === 'TECHNICIAN' ? 'فني صيانة' : 'موظف'}

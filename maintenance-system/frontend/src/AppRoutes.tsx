@@ -70,7 +70,7 @@ const AppRoutes = () => {
                 <Route
                     path="/profile"
                     element={
-                        <ProtectedRoute>
+                        <ProtectedRoute allowedRoles={['ADMIN', 'TECHNICIAN']}>
                             <Profile />
                         </ProtectedRoute>
                     }

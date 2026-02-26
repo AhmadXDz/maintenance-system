@@ -4,7 +4,7 @@ import { z } from 'zod';
  * Schema للتحقق من تسجيل الدخول
  */
 export const loginSchema = z.object({
-    username: z.string().min(3, 'اسم المستخدم يجب أن يكون 3 أحرف على الأقل'),
+    username: z.string().trim().min(3, 'اسم المستخدم يجب أن يكون 3 أحرف على الأقل'),
     password: z.string().min(6, 'كلمة المرور يجب أن تكون 6 أحرف على الأقل'),
 });
 
@@ -12,17 +12,20 @@ export const loginSchema = z.object({
  * Schema للتحقق من إنشاء مستخدم جديد
  */
 export const createUserSchema = z.object({
-    username: z.string().min(3).max(50),
-    email: z.string().email('البريد الإلكتروني غير صالح').optional().or(z.literal('')),
+    username: z.string().trim()
+        .min(3, 'اسم المستخدم يجب أن يكون 3 أحرف على الأقل')
+        .max(50)
+        .regex(/^[a-zA-Z0-9_]+$/, 'اسم المستخدم يجب أن يحتوي على أحرف إنجليزية وأرقام وشرطة سفلية فقط'),
+    email: z.string().trim().email('البريد الإلكتروني غير صالح').optional().or(z.literal('')),
     password: z.string().min(8, 'كلمة المرور يجب أن تكون 8 أحرف على الأقل')
         .regex(/[A-Z]/, 'يجب أن تحتوي على حرف كبير واحد على الأقل')
         .regex(/[a-z]/, 'يجب أن تحتوي على حرف صغير واحد على الأقل')
         .regex(/[0-9]/, 'يجب أن تحتوي على رقم واحد على الأقل')
         .regex(/[@$!%*?&]/, 'يجب أن تحتوي على رمز خاص واحد على الأقل'),
-    fullName: z.string().min(3).max(100),
+    fullName: z.string().trim().min(3).max(100),
     role: z.enum(['ADMIN', 'TECHNICIAN', 'EMPLOYEE']),
-    department: z.string().optional(),
-    phone: z.string().optional(),
+    department: z.string().trim().optional(),
+    phone: z.string().trim().optional(),
 });
 
 /**

@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import {
     Paper,
     Typography,
@@ -13,18 +14,15 @@ import {
     StepLabel,
     Card,
     CardContent,
-    IconButton,
     Box,
     InputAdornment,
     Divider,
     Chip
 } from '@mui/material';
-import { useNavigate } from 'react-router-dom';
 import { requestService, type CreateRequestData } from '../services/requestService';
 import { useAuthStore } from '../store/authStore';
 import { motion, AnimatePresence } from 'framer-motion';
-import { 
-    ArrowForward, 
+import {
     ChevronRight, 
     ChevronLeft, 
     Send, 
@@ -40,9 +38,11 @@ import {
     Room,
     Warning,
     Phone,
-    Description
+    Description,
+    AddCircleOutline
 } from '@mui/icons-material';
 import PageContainer from '../components/layout/PageContainer';
+import PageHeader from '../components/layout/PageHeader';
 
 // أقسام المستشفى الأهلي
 const hospitalDepartments = [
@@ -170,28 +170,18 @@ const CreateRequest = () => {
 
     return (
         <PageContainer maxWidth="md">
-                <Box mb={4} display="flex" alignItems="center" gap={2}>
-                    <IconButton 
-                        onClick={() => navigate('/')} 
-                        sx={{ 
-                            bgcolor: 'white', 
-                            boxShadow: '0 4px 12px rgba(0,0,0,0.05)',
-                            '&:hover': { bgcolor: 'grey.50' } 
-                        }}
-                    >
-                        <ArrowForward />
-                    </IconButton>
-                    <Box>
-                        <Typography variant="h4" fontWeight="800" color="primary.main">إنشاء طلب صيانة جديد</Typography>
-                        <Typography variant="body2" color="text.secondary">يرجى ملء البيانات التالية لإبلاغ فريق الصيانة</Typography>
-                    </Box>
-                </Box>
+                <PageHeader
+                    title="إنشاء طلب صيانة جديد"
+                    subtitle="يرجى ملء البيانات التالية لإبلاغ فريق الصيانة"
+                    icon={<AddCircleOutline />}
+                    showBackButton
+                />
 
-                <Paper sx={{ p: { xs: 3, md: 5 }, borderRadius: '24px', boxShadow: '0 8px 32px rgba(0,0,0,0.05)', border: '1px solid', borderColor: 'divider' }}>
-                    <Stepper activeStep={activeStep} alternativeLabel sx={{ mb: 6 }}>
+                <Paper sx={{ p: { xs: 2, sm: 3, md: 5 }, borderRadius: { xs: '16px', sm: '20px', md: '24px' }, boxShadow: '0 8px 32px rgba(0,0,0,0.05)', border: '1px solid', borderColor: 'divider' }}>
+                    <Stepper activeStep={activeStep} alternativeLabel sx={{ mb: { xs: 3, sm: 4, md: 6 }, display: { xs: 'flex', sm: 'flex' } }}>
                         {steps.map((label) => (
                             <Step key={label}>
-                                <StepLabel>{label}</StepLabel>
+                                <StepLabel sx={{ '& .MuiStepLabel-label': { fontSize: { xs: '0.75rem', sm: '0.875rem' } } }}>{label}</StepLabel>
                             </Step>
                         ))}
                     </Stepper>
@@ -447,11 +437,12 @@ const CreateRequest = () => {
                         </motion.div>
                     </AnimatePresence>
 
-                    <Box sx={{ display: 'flex', justifyContent: 'space-between', mt: 6 }}>
+                    <Box sx={{ display: 'flex', flexDirection: { xs: 'column-reverse', sm: 'row' }, justifyContent: 'space-between', gap: { xs: 2, sm: 0 }, mt: { xs: 4, sm: 5, md: 6 } }}>
                         <Button 
                             onClick={activeStep === 0 ? () => navigate('/') : handleBack} 
                             startIcon={<ChevronRight />}
-                            sx={{ fontWeight: 'bold', borderRadius: '10px' }}
+                            fullWidth={window.innerWidth < 600}
+                            sx={{ fontWeight: 'bold', borderRadius: '10px', minWidth: { xs: '100%', sm: 'auto' } }}
                             size="large"
                         >
                             {activeStep === 0 ? 'إلغاء' : 'السابق'}
@@ -462,7 +453,8 @@ const CreateRequest = () => {
                             onClick={activeStep === steps.length - 1 ? handleSubmit : handleNext}
                             disabled={loading}
                             endIcon={activeStep === steps.length - 1 ? <Send /> : <ChevronLeft />}
-                            sx={{ px: 5, fontWeight: 'bold', borderRadius: '10px' }}
+                            fullWidth={window.innerWidth < 600}
+                            sx={{ px: { xs: 3, sm: 5 }, fontWeight: 'bold', borderRadius: '10px', minWidth: { xs: '100%', sm: 'auto' } }}
                             size="large"
                         >
                             {loading ? <CircularProgress size={24} color="inherit" /> : activeStep === steps.length - 1 ? 'إرسال الطلب' : 'التالي'}

@@ -1,9 +1,8 @@
 import React, { useState } from 'react';
-import { Box, Container, Fab } from '@mui/material';
+import { Box, Container, Fab, useMediaQuery, useTheme } from '@mui/material';
 import { Menu as MenuIcon } from '@mui/icons-material';
 import HospitalHeader from './HospitalHeader';
-import Sidebar from './Sidebar';
-
+import Sidebar, { SIDEBAR_DRAWER_WIDTH } from './Sidebar';
 import { useAuthStore } from '../../store/authStore';
 
 interface PageContainerProps {
@@ -20,113 +19,82 @@ const PageContainer: React.FC<PageContainerProps> = ({
   showHeader = true,
 }) => {
   const { user } = useAuthStore();
+  const muiTheme = useTheme();
+  const isDesktop = useMediaQuery(muiTheme.breakpoints.up('md'));
   const [sidebarOpen, setSidebarOpen] = useState(false);
 
-  const handleSidebarToggle = () => {
-    setSidebarOpen(!sidebarOpen);
-  };
-
-  // إخفاء الشريط الجانبي للموظفين
+  // Employees don't get a sidebar
   const shouldShowSidebar = showSidebar && user?.role !== 'EMPLOYEE';
+  // On desktop use permanent sidebar; on mobile use temporary drawer
+  const sidebarVariant = isDesktop ? 'permanent' : 'temporary';
 
   return (
-    <Box sx={{ display: 'flex', minHeight: '100vh', flexDirection: 'column' }}>
-      {/* Header */}
+    <Box sx={{ display: 'flex', minHeight: '100vh', flexDirection: 'column', bgcolor: '#F0F4F8' }}>
+      {/* ── Global Header ── */}
       {showHeader && <HospitalHeader />}
 
-      {/* Main Content with Sidebar */}
+      {/* ── Layout: Sidebar + Main ── */}
       <Box sx={{ display: 'flex', flex: 1, position: 'relative' }}>
+
         {/* Sidebar */}
         {shouldShowSidebar && (
           <Sidebar
             open={sidebarOpen}
             onClose={() => setSidebarOpen(false)}
-            variant="temporary"
+            variant={sidebarVariant}
           />
         )}
 
-        {/* Main Content Area */}
+        {/* ── Main Content ── */}
         <Box
           component="main"
           sx={{
             flex: 1,
             display: 'flex',
             flexDirection: 'column',
-            minHeight: 'calc(100vh - 80px)',
-            transition: 'margin 0.3s ease',
+            minHeight: 'calc(100vh - 64px)',
+            // On desktop with permanent sidebar, push right by sidebar width
+            marginRight: shouldShowSidebar && isDesktop ? `${SIDEBAR_DRAWER_WIDTH}px` : 0,
+            transition: 'margin-right 0.3s ease',
+            overflow: 'hidden',
           }}
         >
           <Container
             maxWidth={maxWidth}
             sx={{
               flex: 1,
-              py: 4,
+              py: { xs: 3, sm: 4, md: 5 },
               px: { xs: 2, sm: 3, md: 4 },
             }}
           >
             {children}
           </Container>
 
-          {/* Footer */}
-          <Box
-            component="footer"
-            sx={{
-              py: 3,
-              px: 4,
-              mt: 'auto',
-              borderTop: '1px solid',
-              borderColor: 'divider',
-              background: 'linear-gradient(180deg, #ffffff 0%, #f9fafb 100%)',
-            }}
-          >
-            <Box
-              sx={{
-                display: 'flex',
-                justifyContent: 'space-between',
-                alignItems: 'center',
-                flexWrap: 'wrap',
-                gap: 2,
-              }}
-            >
-              <Box>
-                <Box sx={{ fontWeight: 700, color: 'primary.main', mb: 0.5 }}>
-                  المستشفى الأهلي - الخليل
-                </Box>
-                <Box sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
-                  دائرة الهندسة والصيانة | جمعية أصدقاء المريض
-                </Box>
-              </Box>
-              <Box sx={{ textAlign: { xs: 'left', sm: 'right' } }}>
-                <Box sx={{ fontSize: '0.875rem', color: 'text.secondary', mb: 0.5 }}>
-                  📞 +970-2-229-2247
-                </Box>
-                <Box sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
-                  📧 info@ahli.org | 🌐 www.ahli.org
-                </Box>
-              </Box>
-            </Box>
-          </Box>
+
         </Box>
       </Box>
 
-      {/* Floating Menu Button */}
-      {shouldShowSidebar && !sidebarOpen && (
+      {/* ── Mobile FAB (Sidebar Toggle) ── */}
+      {shouldShowSidebar && !isDesktop && !sidebarOpen && (
         <Fab
           color="primary"
-          aria-label="menu"
-          onClick={handleSidebarToggle}
+          aria-label="القائمة"
+          onClick={() => setSidebarOpen(true)}
           sx={{
             position: 'fixed',
             bottom: 24,
             left: 24,
             zIndex: 1200,
-            boxShadow: '0 4px 16px rgba(5, 150, 105, 0.3)',
+            width: 48,
+            height: 48,
+            boxShadow: '0 4px 16px rgba(15, 111, 191, 0.35)',
+            background: 'linear-gradient(135deg, #0F6FBF 0%, #0A5491 100%)',
             '&:hover': {
-              boxShadow: '0 6px 20px rgba(5, 150, 105, 0.4)',
+              boxShadow: '0 6px 20px rgba(15, 111, 191, 0.5)',
             },
           }}
         >
-          <MenuIcon />
+          <MenuIcon sx={{ fontSize: 22 }} />
         </Fab>
       )}
     </Box>

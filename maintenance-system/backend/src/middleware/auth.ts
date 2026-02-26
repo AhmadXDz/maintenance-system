@@ -19,7 +19,16 @@ export const auth = async (req: AuthRequest, res: Response, next: NextFunction) 
             return res.status(401).json({ message: 'غير مصرح. يرجى تسجيل الدخول' });
         }
 
-        const decoded = verifyToken(token);
+        const decoded = verifyToken(token) as any;
+        
+        // التحقق من أن المستخدم ما زال موجوداً ولم يتم حذفه منطقياً
+        const { userRepository } = await import('../repositories');
+        const user = await userRepository.findById(decoded.userId);
+        
+        if (!user || !user.isActive) {
+            return res.status(401).json({ message: 'الحساب معطل أو غير موجود' });
+        }
+
         req.user = decoded;
         next();
     } catch (error) {

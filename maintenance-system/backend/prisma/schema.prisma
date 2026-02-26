@@ -17,6 +17,7 @@ model User {
   department       String?
   phone            String?
   isActive         Boolean               @default(true) @map("is_active")
+  isDeleted        Boolean               @default(false) @map("is_deleted")
   createdAt        DateTime              @default(now()) @map("created_at")
   updatedAt        DateTime              @updatedAt @map("updated_at")
   auditLogs        AuditLog[]
@@ -59,12 +60,19 @@ model MaintenanceRequest {
   checklists           Checklist[]
   comments             Comment[]
   reports              MaintenanceReport[]
-  assignedTechnician   User?               @relation("TechnicianRequests", fields: [assignedTechnicianId], references: [id], onDelete: SetNull)
-  requester            User                @relation("RequesterRequests", fields: [requesterId], references: [id], onDelete: Cascade)
+  assignedTechnician   User?               @relation("TechnicianRequests", fields: [assignedTechnicianId], references: [id])
+  requester            User                @relation("RequesterRequests", fields: [requesterId], references: [id])
   notifications        Notification[]
   rating               Rating?
   spareParts           SparePartUsage[]
 
+  @@index([status])
+  @@index([priority])
+  @@index([category])
+  @@index([assignedTechnicianId])
+  @@index([requesterId])
+  @@index([createdAt])
+  @@index([status, priority])
   @@map("maintenance_requests")
 }
 
@@ -83,8 +91,10 @@ model MaintenanceReport {
   notes           String?
   createdAt       DateTime           @default(now()) @map("created_at")
   request         MaintenanceRequest @relation(fields: [requestId], references: [id], onDelete: Cascade)
-  technician      User               @relation(fields: [technicianId], references: [id], onDelete: Cascade)
+  technician      User               @relation(fields: [technicianId], references: [id])
 
+  @@index([requestId])
+  @@index([technicianId])
   @@map("maintenance_reports")
 }
 
@@ -95,8 +105,10 @@ model Comment {
   comment   String
   createdAt DateTime           @default(now()) @map("created_at")
   request   MaintenanceRequest @relation(fields: [requestId], references: [id], onDelete: Cascade)
-  user      User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user      User               @relation(fields: [userId], references: [id])
 
+  @@index([requestId])
+  @@index([userId])
   @@map("comments")
 }
 
@@ -112,6 +124,10 @@ model Notification {
   relatedRequest   MaintenanceRequest? @relation(fields: [relatedRequestId], references: [id])
   user             User                @relation(fields: [userId], references: [id], onDelete: Cascade)
 
+  @@index([userId])
+  @@index([isRead])
+  @@index([userId, isRead])
+  @@index([relatedRequestId])
   @@map("notifications")
 }
 
@@ -125,8 +141,12 @@ model AuditLog {
   newValue   Json?    @map("new_value")
   ipAddress  String?  @map("ip_address")
   createdAt  DateTime @default(now()) @map("created_at")
-  user       User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+  user       User?    @relation(fields: [userId], references: [id])
 
+  @@index([userId])
+  @@index([entityType])
+  @@index([createdAt])
+  @@index([entityType, createdAt])
   @@map("audit_log")
 }
 
@@ -154,6 +174,8 @@ model SparePartUsage {
   part      SparePart          @relation(fields: [partId], references: [id])
   request   MaintenanceRequest @relation(fields: [requestId], references: [id])
 
+  @@index([requestId])
+  @@index([partId])
   @@map("spare_part_usage")
 }
 
@@ -166,8 +188,8 @@ model Rating {
   score        Int                @default(5)
   technicianId String             @map("technician_id")
   request      MaintenanceRequest @relation(fields: [requestId], references: [id])
-  requester    User               @relation("RequesterRatings", fields: [requesterId], references: [id], onDelete: Cascade)
-  technician   User               @relation("TechnicianRatings", fields: [technicianId], references: [id], onDelete: Cascade)
+  requester    User               @relation("RequesterRatings", fields: [requesterId], references: [id])
+  technician   User               @relation("TechnicianRatings", fields: [technicianId], references: [id])
 
   @@map("ratings")
 }
@@ -198,8 +220,11 @@ model MaintenanceSchedule {
   createdById String            @map("created_by_id")
   createdAt   DateTime          @default(now()) @map("created_at")
   updatedAt   DateTime          @updatedAt @map("updated_at")
-  createdBy   User              @relation("CreatedSchedules", fields: [createdById], references: [id], onDelete: Cascade)
+  createdBy   User              @relation("CreatedSchedules", fields: [createdById], references: [id])
 
+  @@index([isActive])
+  @@index([nextRun])
+  @@index([createdById])
   @@map("maintenance_schedules")
 }
 
@@ -211,6 +236,8 @@ model RefreshToken {
   createdAt DateTime @default(now()) @map("created_at")
   user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
 
+  @@index([userId])
+  @@index([expiresAt])
   @@map("refresh_tokens")
 }
 

@@ -47,25 +47,25 @@ const StatCard = ({ title, value, icon, color, loading, subtitle, trend }: StatC
                     },
                 }}
             >
-                <CardContent>
-                    <Box display="flex" justifyContent="space-between" alignItems="flex-start" mb={2}>
+                <CardContent sx={{ p: { xs: 2, sm: 2.5, md: 3 } }}>
+                    <Box display="flex" justifyContent="space-between" alignItems="flex-start" mb={{ xs: 1, sm: 1.5, md: 2 }}>
                         <Box>
-                            <Typography variant="body2" color="text.secondary" fontWeight="600" mb={0.5}>
+                            <Typography variant="body2" color="text.secondary" fontWeight="600" mb={0.5} sx={{ fontSize: { xs: '0.8rem', sm: '0.85rem', md: '0.875rem' } }}>
                                 {title}
                             </Typography>
-                            <Typography variant="h4" fontWeight="800" color={color}>
+                            <Typography variant="h4" fontWeight="800" color={color} sx={{ fontSize: { xs: '1.75rem', sm: '2rem', md: '2.125rem' } }}>
                                 {value}
                             </Typography>
                             {subtitle && (
-                                <Typography variant="caption" color="text.secondary" mt={0.5}>
+                                <Typography variant="caption" color="text.secondary" mt={0.5} sx={{ fontSize: { xs: '0.7rem', sm: '0.75rem' } }}>
                                     {subtitle}
                                 </Typography>
                             )}
                         </Box>
                         <Box
                             sx={{
-                                width: 56,
-                                height: 56,
+                                width: { xs: 48, sm: 52, md: 56 },
+                                height: { xs: 48, sm: 52, md: 56 },
                                 borderRadius: '50%',
                                 bgcolor: `${color}20`,
                                 display: 'flex',

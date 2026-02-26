@@ -20,22 +20,24 @@ import {
     CircularProgress,
     Snackbar,
     MenuItem,
-    Chip,
     Switch,
-    Tooltip,
-
-    InputAdornment
+    Chip,
+    InputAdornment,
+    Grid,
+    Stack,
 } from '@mui/material';
 import {
     Add,
     Edit,
     Delete,
-    ArrowForward,
     CalendarMonth,
-
-    Search
+    Search,
+    CheckCircle,
+    PauseCircle,
+    PriorityHigh,
+    EventRepeat,
+    Bolt,
 } from '@mui/icons-material';
-import { useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import api from '../../services/api';
 import { useAuthStore } from '../../store/authStore';
@@ -43,7 +45,7 @@ import { useAuthStore } from '../../store/authStore';
 import PageContainer from '../../components/layout/PageContainer';
 import EmptyState from '../../components/common/EmptyState';
 import PageTransition from '../../components/common/PageTransition';
-import { formatDateTime } from '../../utils/formatUtils';
+import { formatDateTime, formatNumber } from '../../utils/formatUtils';
 
 interface Schedule {
     id: string;
@@ -69,21 +71,21 @@ const emptyForm = {
     priority: 'MEDIUM',
     category: 'OTHER',
     location: '',
-    department: ''
+    department: '',
 };
 
 const frequencyLabels: Record<string, string> = {
     DAILY: 'يومي',
     WEEKLY: 'أسبوعي',
     MONTHLY: 'شهري',
-    YEARLY: 'سنوي'
+    YEARLY: 'سنوي',
 };
 
 const priorityLabels: Record<string, string> = {
     URGENT: 'عاجل',
     HIGH: 'مرتفع',
     MEDIUM: 'متوسط',
-    LOW: 'منخفض'
+    LOW: 'منخفض',
 };
 
 const categoryLabels: Record<string, string> = {
@@ -92,18 +94,26 @@ const categoryLabels: Record<string, string> = {
     HVAC: 'تكييف وتهوية',
     FURNITURE: 'أثاث',
     EQUIPMENT: 'معدات',
-    OTHER: 'أخرى'
+    OTHER: 'أخرى',
 };
 
-const priorityColors: Record<string, 'error' | 'warning' | 'info' | 'default'> = {
-    URGENT: 'error',
-    HIGH: 'warning',
-    MEDIUM: 'info',
-    LOW: 'default'
+// ── Priority config ──────────────────────────────────────────
+const priorityConfig: Record<string, { color: string; bg: string; border: string }> = {
+    URGENT: { color: '#EF4444', bg: '#FEF2F2', border: '#FECACA' },
+    HIGH:   { color: '#F59E0B', bg: '#FFFBEB', border: '#FDE68A' },
+    MEDIUM: { color: '#3B82F6', bg: '#EFF6FF', border: '#BFDBFE' },
+    LOW:    { color: '#94A3B8', bg: '#F8FAFC', border: '#E2E8F0' },
+};
+
+// ── Frequency config ──────────────────────────────────────────
+const frequencyConfig: Record<string, { color: string; bg: string; border: string }> = {
+    DAILY:   { color: '#8B5CF6', bg: '#F5F3FF', border: '#DDD6FE' },
+    WEEKLY:  { color: '#0EA5E9', bg: '#F0F9FF', border: '#BAE6FD' },
+    MONTHLY: { color: '#3B82F6', bg: '#EFF6FF', border: '#BFDBFE' },
+    YEARLY:  { color: '#10B981', bg: '#F0FDF4', border: '#BBF7D0' },
 };
 
 const ScheduleManagement = () => {
-    const navigate = useNavigate();
     const { user } = useAuthStore();
     const [schedules, setSchedules] = useState<Schedule[]>([]);
     const [loading, setLoading] = useState(true);
@@ -114,9 +124,7 @@ const ScheduleManagement = () => {
     const [saving, setSaving] = useState(false);
     const [searchQuery, setSearchQuery] = useState('');
     const [snackbar, setSnackbar] = useState<{ open: boolean; message: string; severity: 'success' | 'error' | 'info' | 'warning' }>({
-        open: false,
-        message: '',
-        severity: 'info',
+        open: false, message: '', severity: 'info',
     });
 
     const fetchSchedules = async () => {
@@ -131,9 +139,7 @@ const ScheduleManagement = () => {
         }
     };
 
-    useEffect(() => {
-        fetchSchedules();
-    }, []);
+    useEffect(() => { fetchSchedules(); }, []);
 
     const handleOpenCreate = () => {
         setEditingId(null);
@@ -151,7 +157,7 @@ const ScheduleManagement = () => {
             priority: schedule.priority,
             category: schedule.category,
             location: schedule.location,
-            department: schedule.department || ''
+            department: schedule.department || '',
         });
         setOpenDialog(true);
     };
@@ -170,11 +176,7 @@ const ScheduleManagement = () => {
     const handleToggleActive = async (schedule: Schedule) => {
         try {
             await api.patch(`/schedules/${schedule.id}`, { isActive: !schedule.isActive });
-            setSnackbar({ 
-                open: true, 
-                message: schedule.isActive ? 'تم تعطيل الجدول' : 'تم تفعيل الجدول', 
-                severity: 'success' 
-            });
+            setSnackbar({ open: true, message: schedule.isActive ? 'تم تعطيل الجدول' : 'تم تفعيل الجدول', severity: 'success' });
             fetchSchedules();
         } catch {
             setSnackbar({ open: true, message: 'فشل في تحديث حالة الجدول', severity: 'error' });
@@ -190,7 +192,6 @@ const ScheduleManagement = () => {
             setSnackbar({ open: true, message: 'عنوان الجدول والموقع مطلوبان', severity: 'error' });
             return;
         }
-
         try {
             setSaving(true);
             if (editingId) {
@@ -213,49 +214,115 @@ const ScheduleManagement = () => {
         }
     };
 
-    // Use standard formatDateTime (Latin numerals 0-9) as requested (avoiding Eastern Arabic/Hindi numerals)
     const formatLocalizedDateTime = (dateStr: string | null) => {
         if (!dateStr) return '—';
         return formatDateTime(dateStr);
     };
 
-    const filteredSchedules = schedules.filter(schedule => 
-        schedule.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        schedule.location.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        schedule.category.toLowerCase().includes(searchQuery.toLowerCase())
+    const filteredSchedules = schedules.filter(s =>
+        s.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
+        s.location.toLowerCase().includes(searchQuery.toLowerCase()) ||
+        s.category.toLowerCase().includes(searchQuery.toLowerCase())
     );
 
+    // ── Derived stats ──────────────────────────────────────────
+    const totalSchedules  = schedules.length;
+    const activeSchedules = schedules.filter(s => s.isActive).length;
+    const urgentCount     = schedules.filter(s => s.priority === 'URGENT' && s.isActive).length;
+    const todaySchedules  = schedules.filter(s => {
+        if (!s.nextRun || !s.isActive) return false;
+        const next = new Date(s.nextRun);
+        const now  = new Date();
+        return next.toDateString() === now.toDateString();
+    }).length;
+
+    const statItems = [
+        { label: 'إجمالي الجداول',     value: totalSchedules,  color: '#3B82F6', bg: '#EFF6FF', border: '#BFDBFE', icon: <CalendarMonth /> },
+        { label: 'جداول نشطة',         value: activeSchedules, color: '#22C55E', bg: '#F0FDF4', border: '#BBF7D0', icon: <CheckCircle /> },
+        { label: 'عاجلة ونشطة',        value: urgentCount,     color: '#EF4444', bg: '#FEF2F2', border: '#FECACA', icon: <Bolt />,  pulse: urgentCount > 0 },
+        { label: 'مجدولة اليوم',       value: todaySchedules,  color: '#8B5CF6', bg: '#F5F3FF', border: '#DDD6FE', icon: <EventRepeat /> },
+    ];
+
+    const tableHeaders = ['المهمة', 'التكرار', 'الأولوية', 'الفئة', 'الموقع', 'آخر تشغيل', 'التشغيل القادم', 'الحالة'];
+    if (user?.role === 'ADMIN') tableHeaders.push('الإجراءات');
+
     return (
-        <PageContainer maxWidth="lg">
+        <PageContainer maxWidth="xl">
             <PageTransition>
-                <Box mb={5} display="flex" flexDirection={{ xs: 'column', md: 'row' }} justifyContent="space-between" alignItems={{ xs: 'stretch', md: 'center' }} gap={3}>
-                    <Box display="flex" alignItems="center" gap={2}>
-                        <IconButton 
-                            onClick={() => navigate('/dashboard')} 
-                            sx={{ 
-                                bgcolor: 'white', 
-                                boxShadow: '0 4px 12px rgba(0,0,0,0.05)',
-                                '&:hover': { bgcolor: 'grey.50' } 
-                            }}
-                        >
-                            <ArrowForward />
-                        </IconButton>
-                        <Box>
-                             <Typography variant="h4" fontWeight="800" gutterBottom sx={{ background: 'linear-gradient(45deg, #7C3AED 30%, #8B5CF6 90%)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent', display: 'flex', alignItems: 'center', gap: 1 }}>
-                                الجدولة والصيانة الدورية
-                            </Typography>
-                            <Typography variant="body1" color="text.secondary">
-                                إدارة جداول الصيانة التلقائية والمهام الدورية
-                            </Typography>
+                {/* ═══════════════════════════════════════════════
+                    HEADER
+                ═══════════════════════════════════════════════ */}
+                <Box mb={4} sx={{
+                    background: 'linear-gradient(135deg, #042b50 0%, #0A5491 50%, #1a80d4 100%)',
+                    borderRadius: '20px',
+                    p: { xs: 3, sm: 4 },
+                    boxShadow: '0 10px 36px rgba(15,111,191,0.28)',
+                    position: 'relative', overflow: 'hidden',
+                }}>
+                    {/* Background circles */}
+                    {[
+                        { top: -50,  right: -50, size: 220, opacity: 0.07 },
+                        { bottom: -70, left: 60, size: 300, opacity: 0.05 },
+                        { top: '30%', right: '25%', size: 160, opacity: 0.04 },
+                    ].map((c, i) => (
+                        <Box key={i} sx={{
+                            position: 'absolute', ...c,
+                            width: c.size, height: c.size, borderRadius: '50%',
+                            bgcolor: `rgba(255,255,255,${c.opacity})`, pointerEvents: 'none',
+                        }} />
+                    ))}
+                    {/* Grid mesh */}
+                    <Box sx={{
+                        position: 'absolute', inset: 0, pointerEvents: 'none',
+                        backgroundImage: `linear-gradient(rgba(255,255,255,0.03) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.03) 1px, transparent 1px)`,
+                        backgroundSize: '50px 50px',
+                    }} />
+
+                    <Box display="flex" alignItems={{ xs: 'flex-start', sm: 'center' }} justifyContent="space-between"
+                        flexDirection={{ xs: 'column', sm: 'row' }} gap={2.5} sx={{ position: 'relative', zIndex: 1 }}>
+                        <Box display="flex" alignItems="center" gap={2.5}>
+                            <Box sx={{
+                                width: 52, height: 52, borderRadius: '14px', flexShrink: 0,
+                                bgcolor: 'rgba(255,255,255,0.15)',
+                                backdropFilter: 'blur(8px)',
+                                border: '1px solid rgba(255,255,255,0.25)',
+                                display: 'flex', alignItems: 'center', justifyContent: 'center',
+                                boxShadow: '0 4px 16px rgba(0,0,0,0.15)',
+                            }}>
+                                <CalendarMonth sx={{ color: 'white', fontSize: 28 }} />
+                            </Box>
+                            <Box>
+                                <Typography sx={{
+                                    fontFamily: "'Cairo',sans-serif", fontWeight: 900,
+                                    fontSize: { xs: '1.35rem', sm: '1.7rem' },
+                                    color: 'white', lineHeight: 1.2, letterSpacing: '-0.02em',
+                                }}>
+                                    جدولة الصيانة الدورية
+                                </Typography>
+                                <Typography sx={{ fontFamily: "'Tajawal',sans-serif", fontSize: '0.85rem', color: 'rgba(255,255,255,0.65)', mt: 0.3 }}>
+                                    إدارة جداول الصيانة التلقائية والمهام الدورية
+                                </Typography>
+                            </Box>
                         </Box>
-                    </Box>
-                    <Box display="flex" gap={2} alignItems="center">
+
                         {user?.role === 'ADMIN' && (
                             <Button
                                 variant="contained"
                                 startIcon={<Add />}
                                 onClick={handleOpenCreate}
-                                sx={{ borderRadius: '12px', px: 3, height: 48, bgcolor: '#7C3AED', '&:hover': { bgcolor: '#6D28D9' } }}
+                                sx={{
+                                    bgcolor: 'rgba(255,255,255,0.18)',
+                                    backdropFilter: 'blur(8px)',
+                                    border: '1px solid rgba(255,255,255,0.3)',
+                                    color: 'white',
+                                    fontFamily: "'Cairo',sans-serif",
+                                    fontWeight: 700,
+                                    borderRadius: '12px',
+                                    px: 3, py: 1.2,
+                                    whiteSpace: 'nowrap',
+                                    '&:hover': { bgcolor: 'rgba(255,255,255,0.28)' },
+                                    boxShadow: 'none',
+                                }}
                             >
                                 إضافة جدول
                             </Button>
@@ -264,167 +331,405 @@ const ScheduleManagement = () => {
                 </Box>
 
                 {error && (
-                     <motion.div initial={{ opacity: 0, y: -20 }} animate={{ opacity: 1, y: 0 }}>
-                        <Alert severity="error" sx={{ mb: 4, borderRadius: '12px' }} onClose={() => setError('')}>
+                    <motion.div initial={{ opacity: 0, y: -20 }} animate={{ opacity: 1, y: 0 }}>
+                        <Alert severity="error" sx={{ mb: 3, borderRadius: '12px' }} onClose={() => setError('')}>
                             {error}
                         </Alert>
                     </motion.div>
                 )}
 
-                {/* Stats Section */}
+                {/* ═══════════════════════════════════════════════
+                    STAT CARDS
+                ═══════════════════════════════════════════════ */}
+                <Grid container spacing={2.5} mb={3.5}>
+                    {statItems.map((item, i) => (
+                        <Grid key={i} size={{ xs: 12, sm: 6, md: 3 }}>
+                            <Paper elevation={0} sx={{
+                                p: { xs: 2, sm: 2.5 },
+                                borderRadius: '14px',
+                                border: `1px solid ${item.border}`,
+                                bgcolor: item.bg,
+                                boxShadow: `0 2px 10px ${item.color}12`,
+                                display: 'flex', alignItems: 'center', gap: 2,
+                                transition: 'all 0.2s ease',
+                                '&:hover': { transform: 'translateY(-2px)', boxShadow: `0 6px 20px ${item.color}20` },
+                            }}>
+                                <Box sx={{
+                                    width: 46, height: 46, borderRadius: '12px', flexShrink: 0,
+                                    bgcolor: `${item.color}18`,
+                                    display: 'flex', alignItems: 'center', justifyContent: 'center',
+                                    '& svg': { fontSize: 24, color: item.color },
+                                    ...('pulse' in item && item.pulse ? {
+                                        animation: 'sch-pulse 1.6s infinite',
+                                        '@keyframes sch-pulse': {
+                                            '0%':   { boxShadow: `0 0 0 0 ${item.color}80` },
+                                            '70%':  { boxShadow: `0 0 0 9px ${item.color}00` },
+                                            '100%': { boxShadow: `0 0 0 0 ${item.color}00` },
+                                        },
+                                    } : {}),
+                                }}>
+                                    {item.icon}
+                                </Box>
+                                <Box>
+                                    <Typography sx={{ fontFamily: "'Cairo',sans-serif", fontWeight: 900, fontSize: '1.7rem', color: '#0F172A', lineHeight: 1 }}>
+                                        {formatNumber(item.value)}
+                                    </Typography>
+                                    <Typography sx={{ fontFamily: "'Tajawal',sans-serif", fontSize: '0.8rem', color: item.color, fontWeight: 600, mt: 0.2 }}>
+                                        {item.label}
+                                    </Typography>
+                                </Box>
+                            </Paper>
+                        </Grid>
+                    ))}
+                </Grid>
 
-
-                <Paper sx={{ borderRadius: '24px', overflow: 'hidden', border: '1px solid', borderColor: 'divider', boxShadow: '0 4px 24px rgba(0,0,0,0.02)' }}>
+                {/* ═══════════════════════════════════════════════
+                    MAIN TABLE CARD
+                ═══════════════════════════════════════════════ */}
+                <Paper elevation={0} sx={{
+                    borderRadius: '20px',
+                    overflow: 'hidden',
+                    border: '1px solid #E2E8F0',
+                    boxShadow: '0 2px 10px rgba(15,23,42,0.06)',
+                    transition: 'box-shadow 0.2s ease',
+                    '&:hover': { boxShadow: '0 6px 28px rgba(15,23,42,0.09)' },
+                    borderTop: '3px solid #8B5CF6',
+                }}>
                     {/* Toolbar */}
-                    <Box p={3} borderBottom="1px solid" borderColor="divider" display="flex" justifyContent="space-between" alignItems="center" flexWrap="wrap" gap={2}>
-                        <Typography variant="h6" fontWeight="bold">قائمة الجداول</Typography>
-                         <TextField
+                    <Box sx={{
+                        px: 3, py: 2.25,
+                        borderBottom: '1px solid #F1F5F9',
+                        display: 'flex', alignItems: 'center', justifyContent: 'space-between',
+                        bgcolor: '#FAFBFC',
+                        flexDirection: { xs: 'column', sm: 'row' },
+                        gap: 2,
+                    }}>
+                        <Box>
+                            <Typography sx={{ fontFamily: "'Cairo',sans-serif", fontWeight: 700, fontSize: '0.95rem', color: '#0F172A' }}>
+                                قائمة الجداول
+                            </Typography>
+                            <Typography sx={{ fontFamily: "'Tajawal',sans-serif", fontSize: '0.76rem', color: '#94A3B8', mt: 0.1 }}>
+                                {formatNumber(filteredSchedules.length)} جدول
+                            </Typography>
+                        </Box>
+                        <TextField
                             placeholder="بحث في الجداول..."
                             size="small"
                             value={searchQuery}
                             onChange={(e) => setSearchQuery(e.target.value)}
                             InputProps={{
-                                startAdornment: <InputAdornment position="start"><Search color="action" /></InputAdornment>,
-                                sx: { borderRadius: '12px', bgcolor: 'background.default', '& fieldset': { border: 'none' } }
+                                startAdornment: <InputAdornment position="start"><Search sx={{ color: '#94A3B8', fontSize: 20 }} /></InputAdornment>,
+                                sx: {
+                                    borderRadius: '10px',
+                                    bgcolor: 'white',
+                                    border: '1px solid #E2E8F0',
+                                    '& fieldset': { border: 'none' },
+                                    fontFamily: "'Tajawal',sans-serif",
+                                }
                             }}
-                            sx={{ width: { xs: '100%', md: 300 } }}
+                            sx={{ width: { xs: '100%', sm: 280 } }}
                         />
                     </Box>
 
-                    <TableContainer sx={{ maxHeight: 600 }}>
-                        <Table stickyHeader>
-                            <TableHead>
-                                <TableRow>
-                                    <TableCell sx={{ fontWeight: 700, bgcolor: 'background.default' }}>العنوان</TableCell>
-                                    <TableCell sx={{ fontWeight: 700, bgcolor: 'background.default' }}>التكرار</TableCell>
-                                    <TableCell sx={{ fontWeight: 700, bgcolor: 'background.default' }}>الأولوية</TableCell>
-                                    <TableCell sx={{ fontWeight: 700, bgcolor: 'background.default' }}>الفئة</TableCell>
-                                    <TableCell sx={{ fontWeight: 700, bgcolor: 'background.default' }}>الموقع</TableCell>
-                                    <TableCell align="center" sx={{ fontWeight: 700, bgcolor: 'background.default' }}>آخر تشغيل</TableCell>
-                                    <TableCell align="center" sx={{ fontWeight: 700, bgcolor: 'background.default' }}>التشغيل القادم</TableCell>
-                                    <TableCell align="center" sx={{ fontWeight: 700, bgcolor: 'background.default' }}>الحالة</TableCell>
-                                    <TableCell align="center" sx={{ fontWeight: 700, bgcolor: 'background.default' }}>الإجراءات</TableCell>
-                                </TableRow>
-                            </TableHead>
-                            <TableBody>
-                                {loading ? (
-                                    <TableRow>
-                                        <TableCell colSpan={9} align="center" sx={{ py: 8 }}>
-                                            <CircularProgress size={24} />
-                                        </TableCell>
-                                    </TableRow>
-                                ) : filteredSchedules.length === 0 ? (
-                                    <TableRow>
-                                        <TableCell colSpan={9}>
-                                             <EmptyState
-                                                icon={<CalendarMonth sx={{ fontSize: 48, color: 'inherit' }} />}
-                                                title="لا توجد جداول صيانة"
-                                                description={searchQuery ? "لم يتم العثور على نتائج" : "يمكنك إضافة جداول جديدة لإنشاء طلبات صيانة دورية تلقائياً"}
-                                                actionLabel={!searchQuery && user?.role === 'ADMIN' ? 'إضافة جدول جديد' : undefined}
-                                                onAction={!searchQuery && user?.role === 'ADMIN' ? handleOpenCreate : undefined}
-                                            />
-                                        </TableCell>
-                                    </TableRow>
-                                ) : (
-                                    filteredSchedules.map((schedule) => (
-                                        <TableRow key={schedule.id} hover sx={{ opacity: schedule.isActive ? 1 : 0.6, transition: '0.2s' }}>
-                                            <TableCell>
-                                                <Typography fontWeight="bold" variant="subtitle2">{schedule.title}</Typography>
-                                                {schedule.description && (
-                                                    <Typography variant="caption" color="text.secondary" sx={{ display: '-webkit-box', WebkitLineClamp: 1, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>
-                                                        {schedule.description}
-                                                    </Typography>
-                                                )}
-                                            </TableCell>
-                                            <TableCell>
-                                                <Chip
-                                                    label={frequencyLabels[schedule.frequency] || schedule.frequency}
-                                                    size="small"
-                                                    variant="outlined"
-                                                    color="primary"
-                                                    sx={{ borderRadius: '8px', fontWeight: 600 }}
-                                                />
-                                            </TableCell>
-                                            <TableCell>
-                                                <Chip
-                                                    label={priorityLabels[schedule.priority] || schedule.priority}
-                                                    size="small"
-                                                    color={priorityColors[schedule.priority] || 'default'}
-                                                    sx={{ borderRadius: '8px', fontWeight: 600 }}
-                                                />
-                                            </TableCell>
-                                            <TableCell>
-                                                <Typography variant="body2">{categoryLabels[schedule.category] || schedule.category}</Typography>
-                                            </TableCell>
-                                            <TableCell>
-                                                <Typography variant="body2">{schedule.location}</Typography>
-                                            </TableCell>
-                                             <TableCell align="center">
-                                                <Typography variant="body2" color="text.secondary" sx={{ fontFamily: 'monospace' }}>
-                                                    {formatLocalizedDateTime(schedule.lastRun)}
-                                                </Typography>
-                                            </TableCell>
-                                            <TableCell align="center">
-                                                <Typography variant="body2" fontWeight="bold" color={schedule.isActive ? 'primary.main' : 'text.disabled'} sx={{ fontFamily: 'monospace' }}>
-                                                    {formatLocalizedDateTime(schedule.nextRun)}
-                                                </Typography>
-                                            </TableCell>
-                                            <TableCell align="center">
-                                                {user?.role === 'ADMIN' ? (
-                                                    <Tooltip title={schedule.isActive ? 'تعطيل' : 'تفعيل'}>
-                                                        <Switch
-                                                            checked={schedule.isActive}
-                                                            onChange={() => handleToggleActive(schedule)}
-                                                            color="success"
-                                                            size="small"
-                                                        />
-                                                    </Tooltip>
-                                                ) : (
-                                                    <Chip 
-                                                        label={schedule.isActive ? 'نشط' : 'متوقف'} 
-                                                        color={schedule.isActive ? 'success' : 'default'}
-                                                        size="small"
-                                                        sx={{ borderRadius: '6px' }}
-                                                    />
-                                                )}
-                                            </TableCell>
-                                            <TableCell align="center">
-                                                {user?.role === 'ADMIN' && (
-                                                    <Box display="flex" justifyContent="center" gap={1} sx={{ whiteSpace: 'nowrap', minWidth: 100 }}>
-                                                        <Tooltip title="تعديل">
-                                                            <IconButton size="small" sx={{ bgcolor: 'primary.light', color: 'primary.main', '&:hover': { bgcolor: 'primary.main', color: 'white' } }} onClick={() => handleOpenEdit(schedule)}>
+                    {loading ? (
+                        <Box p={8} textAlign="center">
+                            <CircularProgress size={36} thickness={3} sx={{ color: '#8B5CF6' }} />
+                        </Box>
+                    ) : filteredSchedules.length === 0 ? (
+                        <Box p={4}>
+                            <EmptyState
+                                icon={<CalendarMonth sx={{ fontSize: 48, color: 'inherit' }} />}
+                                title="لا توجد جداول صيانة"
+                                description={searchQuery ? 'لم يتم العثور على نتائج' : 'يمكنك إضافة جداول جديدة لإنشاء طلبات صيانة دورية تلقائياً'}
+                                actionLabel={!searchQuery && user?.role === 'ADMIN' ? 'إضافة جدول جديد' : undefined}
+                                onAction={!searchQuery && user?.role === 'ADMIN' ? handleOpenCreate : undefined}
+                            />
+                        </Box>
+                    ) : (
+                        <>
+                            {/* ── Mobile cards: xs / sm ── */}
+                            <Box sx={{ display: { xs: 'flex', md: 'none' }, flexDirection: 'column', gap: 1.5, p: 2 }}>
+                                {filteredSchedules.map((schedule, idx) => {
+                                    const pCfg = priorityConfig[schedule.priority] || priorityConfig.LOW;
+                                    const fCfg = frequencyConfig[schedule.frequency] || frequencyConfig.MONTHLY;
+
+                                    return (
+                                        <motion.div key={schedule.id} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: idx * 0.03 }}>
+                                            <Paper sx={{
+                                                p: 2, borderRadius: '16px', border: '1px solid #E2E8F0', bgcolor: 'white',
+                                                transition: 'all 0.2s', position: 'relative', overflow: 'hidden',
+                                                '&:hover': { boxShadow: '0 4px 16px rgba(0,0,0,0.06)' },
+                                                opacity: schedule.isActive ? 1 : 0.75,
+                                            }}>
+                                                {/* Category bar */}
+                                                <Box sx={{ position: 'absolute', top: 0, left: 0, right: 0, height: 4, bgcolor: fCfg.color }} />
+
+                                                <Box display="flex" alignItems="flex-start" justifyContent="space-between" mb={1.5}>
+                                                    <Box display="flex" gap={1.5}>
+                                                        <Box sx={{
+                                                            width: 40, height: 40, borderRadius: '10px', flexShrink: 0,
+                                                            bgcolor: schedule.isActive ? '#F0FDF4' : '#F8FAFC',
+                                                            border: `1px solid ${schedule.isActive ? '#BBF7D0' : '#E2E8F0'}`,
+                                                            display: 'flex', alignItems: 'center', justifyContent: 'center',
+                                                            '& svg': { fontSize: 20, color: schedule.isActive ? '#22C55E' : '#94A3B8' },
+                                                        }}>
+                                                            {schedule.isActive ? <CheckCircle /> : <PauseCircle />}
+                                                        </Box>
+                                                        <Box>
+                                                            <Typography sx={{ fontFamily: "'Cairo',sans-serif", fontWeight: 700, fontSize: '0.92rem', color: '#0F172A' }}>
+                                                                {schedule.title}
+                                                            </Typography>
+                                                            <Typography sx={{ fontFamily: "'Tajawal',sans-serif", fontSize: '0.78rem', color: '#64748B' }}>
+                                                                {schedule.location}
+                                                            </Typography>
+                                                        </Box>
+                                                    </Box>
+                                                    <Box display="flex" alignItems="center" gap={0.5} sx={{ px: 1, py: 0.3, bgcolor: pCfg.bg, border: `1px solid ${pCfg.border}`, borderRadius: '6px' }}>
+                                                        <Typography sx={{ fontFamily: "'Cairo',sans-serif", fontWeight: 700, fontSize: '0.72rem', color: pCfg.color }}>
+                                                            {priorityLabels[schedule.priority]}
+                                                        </Typography>
+                                                    </Box>
+                                                </Box>
+
+                                                <Box display="flex" flexWrap="wrap" gap={1} mb={2}>
+                                                    <Chip label={frequencyLabels[schedule.frequency]} size="small" sx={{ bgcolor: fCfg.bg, color: fCfg.color, border: `1px solid ${fCfg.border}`, fontFamily: "'Cairo',sans-serif", fontWeight: 600, fontSize: '0.72rem' }} />
+                                                    <Chip label={categoryLabels[schedule.category]} size="small" sx={{ bgcolor: '#F1F5F9', color: '#475569', border: '1px solid #E2E8F0', fontFamily: "'Tajawal',sans-serif", fontWeight: 500, fontSize: '0.72rem' }} />
+                                                </Box>
+
+                                                <Box sx={{ p: 1.5, bgcolor: '#F8FAFC', borderRadius: '10px', mb: 2 }}>
+                                                    <Box display="flex" justifyContent="space-between" mb={0.5}>
+                                                        <Typography sx={{ fontFamily: "'Tajawal',sans-serif", fontSize: '0.72rem', color: '#94A3B8' }}>التشغيل القادم:</Typography>
+                                                        <Typography sx={{ fontFamily: "'Tajawal',sans-serif", fontSize: '0.72rem', fontWeight: 600, color: schedule.isActive ? '#3B82F6' : '#94A3B8' }}>
+                                                            {formatLocalizedDateTime(schedule.nextRun)}
+                                                        </Typography>
+                                                    </Box>
+                                                    <Box display="flex" justifyContent="space-between">
+                                                        <Typography sx={{ fontFamily: "'Tajawal',sans-serif", fontSize: '0.72rem', color: '#94A3B8' }}>آخر تشغيل:</Typography>
+                                                        <Typography sx={{ fontFamily: "'Tajawal',sans-serif", fontSize: '0.72rem', color: '#64748B' }}>
+                                                            {formatLocalizedDateTime(schedule.lastRun)}
+                                                        </Typography>
+                                                    </Box>
+                                                </Box>
+
+                                                <Box display="flex" alignItems="center" justifyContent="space-between">
+                                                    {user?.role === 'ADMIN' ? (
+                                                        <Box display="flex" alignItems="center" gap={1}>
+                                                            <Switch
+                                                                checked={schedule.isActive}
+                                                                onChange={() => handleToggleActive(schedule)}
+                                                                size="small"
+                                                                sx={{
+                                                                    '& .MuiSwitch-switchBase.Mui-checked': { color: '#22C55E' },
+                                                                    '& .MuiSwitch-switchBase.Mui-checked + .MuiSwitch-track': { bgcolor: '#22C55E' },
+                                                                }}
+                                                            />
+                                                            <Typography sx={{ fontFamily: "'Tajawal',sans-serif", fontSize: '0.75rem', color: schedule.isActive ? '#22C55E' : '#94A3B8', fontWeight: 600 }}>
+                                                                {schedule.isActive ? 'نشط' : 'متوقف'}
+                                                            </Typography>
+                                                        </Box>
+                                                    ) : (
+                                                        <Box sx={{ px: 1, py: 0.3, bgcolor: schedule.isActive ? '#F0FDF4' : '#F8FAFC', border: `1px solid ${schedule.isActive ? '#BBF7D0' : '#E2E8F0'}`, borderRadius: '6px' }}>
+                                                            <Typography sx={{ fontFamily: "'Tajawal',sans-serif", fontWeight: 700, fontSize: '0.72rem', color: schedule.isActive ? '#22C55E' : '#94A3B8' }}>
+                                                                {schedule.isActive ? 'نشط' : 'متوقف'}
+                                                            </Typography>
+                                                        </Box>
+                                                    )}
+
+                                                    {user?.role === 'ADMIN' && (
+                                                        <Box display="flex" gap={1}>
+                                                            <IconButton size="small" onClick={() => handleOpenEdit(schedule)} sx={{ bgcolor: '#EFF6FF', color: '#3B82F6', border: '1px solid #BFDBFE', borderRadius: '8px' }}>
                                                                 <Edit fontSize="small" />
                                                             </IconButton>
-                                                        </Tooltip>
-                                                        <Tooltip title="حذف">
-                                                            <IconButton size="small" sx={{ bgcolor: 'error.light', color: 'error.main', '&:hover': { bgcolor: 'error.main', color: 'white' } }} onClick={() => handleDelete(schedule.id)}>
+                                                            <IconButton size="small" onClick={() => handleDelete(schedule.id)} sx={{ bgcolor: '#F8FAFC', color: '#EF4444', border: '1px solid #FECACA', borderRadius: '8px' }}>
                                                                 <Delete fontSize="small" />
                                                             </IconButton>
-                                                        </Tooltip>
-                                                    </Box>
-                                                )}
-                                            </TableCell>
+                                                        </Box>
+                                                    )}
+                                                </Box>
+                                            </Paper>
+                                        </motion.div>
+                                    );
+                                })}
+                            </Box>
+
+                            {/* ── Desktop table: md+ ── */}
+                            <TableContainer sx={{ maxHeight: 580, display: { xs: 'none', md: 'block' } }}>
+                                <Table stickyHeader>
+                                    <TableHead>
+                                        <TableRow>
+                                            {tableHeaders.map((h, i) => (
+                                                <TableCell
+                                                    key={h}
+                                                    align={i >= 5 ? 'center' : 'inherit'}
+                                                    sx={{
+                                                        fontFamily: "'Cairo',sans-serif",
+                                                        fontWeight: 700,
+                                                        fontSize: '0.82rem',
+                                                        color: '#64748B',
+                                                        bgcolor: '#F8FAFC',
+                                                        borderBottom: '1px solid #F1F5F9',
+                                                        py: 1.75,
+                                                        whiteSpace: 'nowrap',
+                                                    }}
+                                                >
+                                                    {h}
+                                                </TableCell>
+                                            ))}
                                         </TableRow>
-                                    ))
-                                )}
-                            </TableBody>
-                        </Table>
-                    </TableContainer>
+                                    </TableHead>
+                                    <TableBody>
+                                        {filteredSchedules.map((schedule, idx) => {
+                                            const pCfg = priorityConfig[schedule.priority] || priorityConfig.LOW;
+                                            const fCfg = frequencyConfig[schedule.frequency] || frequencyConfig.MONTHLY;
+
+                                            return (
+                                                <motion.tr
+                                                    key={schedule.id}
+                                                    initial={{ opacity: 0, y: 6 }}
+                                                    animate={{ opacity: 1, y: 0 }}
+                                                    transition={{ delay: idx * 0.025, duration: 0.2 }}
+                                                    style={{ display: 'table-row', opacity: schedule.isActive ? 1 : 0.6 }}
+                                                >
+                                                    <TableCell sx={{ py: 2, borderBottom: '1px solid #F8FAFC', minWidth: 200 }}>
+                                                        <Stack direction="row" alignItems="center" spacing={1.5}>
+                                                            <Box sx={{
+                                                                width: 36, height: 36, borderRadius: '10px', flexShrink: 0,
+                                                                bgcolor: schedule.isActive ? '#F0FDF4' : '#F8FAFC',
+                                                                border: `1px solid ${schedule.isActive ? '#BBF7D0' : '#E2E8F0'}`,
+                                                                display: 'flex', alignItems: 'center', justifyContent: 'center',
+                                                                '& svg': { fontSize: 18, color: schedule.isActive ? '#22C55E' : '#94A3B8' },
+                                                            }}>
+                                                                {schedule.isActive ? <CheckCircle /> : <PauseCircle />}
+                                                            </Box>
+                                                            <Box>
+                                                                <Typography sx={{ fontFamily: "'Cairo',sans-serif", fontWeight: 700, fontSize: '0.88rem', color: '#0F172A' }}>
+                                                                    {schedule.title}
+                                                                </Typography>
+                                                                {schedule.description && (
+                                                                    <Typography sx={{
+                                                                        fontFamily: "'Tajawal',sans-serif", fontSize: '0.75rem', color: '#94A3B8',
+                                                                        display: '-webkit-box', WebkitLineClamp: 1, WebkitBoxOrient: 'vertical',
+                                                                        overflow: 'hidden', maxWidth: 220,
+                                                                    }}>
+                                                                        {schedule.description}
+                                                                    </Typography>
+                                                                )}
+                                                            </Box>
+                                                        </Stack>
+                                                    </TableCell>
+                                                    <TableCell sx={{ py: 2, borderBottom: '1px solid #F8FAFC' }}>
+                                                        <Box display="inline-flex" alignItems="center" gap={0.6} sx={{ px: 1.25, py: 0.45, bgcolor: fCfg.bg, border: `1px solid ${fCfg.border}`, borderRadius: '8px' }}>
+                                                            <Typography sx={{ fontFamily: "'Cairo',sans-serif", fontWeight: 700, fontSize: '0.78rem', color: fCfg.color }}>
+                                                                {frequencyLabels[schedule.frequency]}
+                                                            </Typography>
+                                                        </Box>
+                                                    </TableCell>
+                                                    <TableCell sx={{ py: 2, borderBottom: '1px solid #F8FAFC' }}>
+                                                        <Box display="inline-flex" alignItems="center" gap={0.6} sx={{ px: 1.25, py: 0.45, bgcolor: pCfg.bg, border: `1px solid ${pCfg.border}`, borderRadius: '8px' }}>
+                                                            {schedule.priority === 'URGENT' && <PriorityHigh sx={{ fontSize: 13, color: pCfg.color }} />}
+                                                            <Typography sx={{ fontFamily: "'Cairo',sans-serif", fontWeight: 700, fontSize: '0.78rem', color: pCfg.color }}>
+                                                                {priorityLabels[schedule.priority]}
+                                                            </Typography>
+                                                        </Box>
+                                                    </TableCell>
+                                                    <TableCell sx={{ py: 2, borderBottom: '1px solid #F8FAFC' }}>
+                                                        <Typography sx={{ fontFamily: "'Tajawal',sans-serif", fontSize: '0.85rem', color: '#475569' }}>
+                                                            {categoryLabels[schedule.category]}
+                                                        </Typography>
+                                                    </TableCell>
+                                                    <TableCell sx={{ py: 2, borderBottom: '1px solid #F8FAFC' }}>
+                                                        <Typography sx={{ fontFamily: "'Tajawal',sans-serif", fontSize: '0.85rem', color: '#64748B', maxWidth: 160, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                                                            {schedule.location}
+                                                        </Typography>
+                                                    </TableCell>
+                                                    <TableCell align="center" sx={{ py: 2, borderBottom: '1px solid #F8FAFC' }}>
+                                                        <Typography sx={{ fontFamily: "'Tajawal',sans-serif", fontSize: '0.8rem', color: '#94A3B8' }}>
+                                                            {formatLocalizedDateTime(schedule.lastRun)}
+                                                        </Typography>
+                                                    </TableCell>
+                                                    <TableCell align="center" sx={{ py: 2, borderBottom: '1px solid #F8FAFC' }}>
+                                                        <Typography sx={{ fontFamily: "'Tajawal',sans-serif", fontSize: '0.8rem', fontWeight: 600, color: schedule.isActive ? '#3B82F6' : '#CBD5E1' }}>
+                                                            {formatLocalizedDateTime(schedule.nextRun)}
+                                                        </Typography>
+                                                    </TableCell>
+                                                    <TableCell align="center" sx={{ py: 2, borderBottom: '1px solid #F8FAFC' }}>
+                                                        {user?.role === 'ADMIN' ? (
+                                                            <Switch
+                                                                checked={schedule.isActive}
+                                                                onChange={() => handleToggleActive(schedule)}
+                                                                size="small"
+                                                                sx={{
+                                                                    '& .MuiSwitch-switchBase.Mui-checked': { color: '#22C55E' },
+                                                                    '& .MuiSwitch-switchBase.Mui-checked + .MuiSwitch-track': { bgcolor: '#22C55E' },
+                                                                }}
+                                                            />
+                                                        ) : (
+                                                            <Box display="inline-flex" alignItems="center" gap={0.6} sx={{ px: 1.25, py: 0.45, bgcolor: schedule.isActive ? '#F0FDF4' : '#F8FAFC', border: `1px solid ${schedule.isActive ? '#BBF7D0' : '#E2E8F0'}`, borderRadius: '8px' }}>
+                                                                <Typography sx={{ fontFamily: "'Tajawal',sans-serif", fontWeight: 700, fontSize: '0.78rem', color: schedule.isActive ? '#22C55E' : '#94A3B8' }}>
+                                                                    {schedule.isActive ? 'نشط' : 'متوقف'}
+                                                                </Typography>
+                                                            </Box>
+                                                        )}
+                                                    </TableCell>
+                                                    {user?.role === 'ADMIN' && (
+                                                        <TableCell align="center" sx={{ py: 2, borderBottom: '1px solid #F8FAFC' }}>
+                                                            <Box display="flex" justifyContent="center" gap={1}>
+                                                                <IconButton size="small" onClick={() => handleOpenEdit(schedule)} sx={{ bgcolor: '#EFF6FF', color: '#3B82F6', border: '1px solid #BFDBFE', borderRadius: '8px', '&:hover': { bgcolor: '#3B82F6', color: 'white' } }}>
+                                                                    <Edit fontSize="small" />
+                                                                </IconButton>
+                                                                <IconButton size="small" onClick={() => handleDelete(schedule.id)} sx={{ bgcolor: '#F8FAFC', color: '#94A3B8', border: '1px solid #E2E8F0', borderRadius: '8px', '&:hover': { bgcolor: '#EF4444', color: 'white' } }}>
+                                                                    <Delete fontSize="small" />
+                                                                </IconButton>
+                                                            </Box>
+                                                        </TableCell>
+                                                    )}
+                                                </motion.tr>
+                                            );
+                                        })}
+                                    </TableBody>
+                                </Table>
+                            </TableContainer>
+                        </>
+                    )}
                 </Paper>
 
-                {/* Dialog for Add/Edit */}
-                <Dialog 
-                    open={openDialog} 
-                    onClose={() => setOpenDialog(false)} 
-                    fullWidth 
+                {/* ═══════════════════════════════════════════════
+                    DIALOG — إضافة / تعديل جدول
+                ═══════════════════════════════════════════════ */}
+                <Dialog
+                    open={openDialog}
+                    onClose={() => setOpenDialog(false)}
+                    fullWidth
                     maxWidth="sm"
-                    PaperProps={{
-                        sx: { borderRadius: '24px', p: 1 }
-                    }}
+                    PaperProps={{ sx: { borderRadius: '20px', p: 1 } }}
                 >
-                    <DialogTitle sx={{ fontWeight: 800, fontSize: '1.5rem', pb: 1 }}>
-                        {editingId ? 'تعديل جدول الصيانة' : 'إضافة جدول صيانة جديد'}
+                    <DialogTitle sx={{ pb: 1, display: 'flex', alignItems: 'center', gap: 1.5 }}>
+                        <Box sx={{
+                            width: 42, height: 42, borderRadius: '12px',
+                            background: editingId
+                                ? 'linear-gradient(135deg, #F59E0B, #D97706)'
+                                : 'linear-gradient(135deg, #8B5CF6, #7C3AED)',
+                            display: 'flex', alignItems: 'center', justifyContent: 'center',
+                            boxShadow: editingId
+                                ? '0 4px 12px rgba(245,158,11,0.3)'
+                                : '0 4px 12px rgba(139,92,246,0.3)',
+                            flexShrink: 0,
+                        }}>
+                            {editingId
+                                ? <Edit sx={{ color: 'white', fontSize: 22 }} />
+                                : <CalendarMonth sx={{ color: 'white', fontSize: 22 }} />
+                            }
+                        </Box>
+                        <Box>
+                            <Typography sx={{ fontFamily: "'Cairo',sans-serif", fontWeight: 800, fontSize: '1.1rem', color: '#0F172A' }}>
+                                {editingId ? 'تعديل جدول الصيانة' : 'إضافة جدول صيانة جديد'}
+                            </Typography>
+                            <Typography sx={{ fontFamily: "'Tajawal',sans-serif", fontSize: '0.78rem', color: '#94A3B8', fontWeight: 500 }}>
+                                {editingId ? 'قم بتحديث بيانات الجدول' : 'أدخل تفاصيل الجدول الجديد'}
+                            </Typography>
+                        </Box>
                     </DialogTitle>
+
                     <DialogContent>
                         <Box sx={{ mt: 1, display: 'flex', flexDirection: 'column', gap: 2.5 }}>
                             <TextField
@@ -444,10 +749,9 @@ const ScheduleManagement = () => {
                                 rows={2}
                                 InputProps={{ sx: { borderRadius: '12px' } }}
                             />
-                            <Box display="flex" gap={2}>
+                            <Box display="flex" gap={2} flexDirection={{ xs: 'column', sm: 'row' }}>
                                 <TextField
-                                    select
-                                    fullWidth
+                                    select fullWidth
                                     label="التكرار *"
                                     value={formData.frequency}
                                     onChange={handleChange('frequency')}
@@ -470,8 +774,7 @@ const ScheduleManagement = () => {
                             </Box>
                             <Box display="flex" gap={2} flexDirection={{ xs: 'column', sm: 'row' }}>
                                 <TextField
-                                    select
-                                    fullWidth
+                                    select fullWidth
                                     label="الأولوية"
                                     value={formData.priority}
                                     onChange={handleChange('priority')}
@@ -483,8 +786,7 @@ const ScheduleManagement = () => {
                                     <MenuItem value="LOW">منخفض</MenuItem>
                                 </TextField>
                                 <TextField
-                                    select
-                                    fullWidth
+                                    select fullWidth
                                     label="الفئة"
                                     value={formData.category}
                                     onChange={handleChange('category')}
@@ -517,10 +819,11 @@ const ScheduleManagement = () => {
                             </Box>
                         </Box>
                     </DialogContent>
-                    <DialogActions sx={{ p: 3 }}>
-                        <Button 
+
+                    <DialogActions sx={{ p: 3, gap: 1 }}>
+                        <Button
                             onClick={() => setOpenDialog(false)}
-                            sx={{ borderRadius: '12px', px: 3, fontWeight: 'bold' }}
+                            sx={{ borderRadius: '12px', px: 3, fontWeight: 'bold', fontFamily: "'Cairo',sans-serif", color: '#64748B' }}
                             color="inherit"
                         >
                             إلغاء
@@ -529,22 +832,42 @@ const ScheduleManagement = () => {
                             variant="contained"
                             onClick={handleSave}
                             disabled={saving}
-                            sx={{ borderRadius: '12px', px: 4, py: 1, fontWeight: 'bold', bgcolor: '#7C3AED', '&:hover': { bgcolor: '#6D28D9' }, boxShadow: '0 4px 12px rgba(124, 58, 237, 0.2)' }}
+                            sx={{
+                                borderRadius: '12px', px: 4, py: 1.1,
+                                fontWeight: 700,
+                                fontFamily: "'Cairo',sans-serif",
+                                background: editingId
+                                    ? 'linear-gradient(135deg, #F59E0B, #D97706)'
+                                    : 'linear-gradient(135deg, #8B5CF6, #7C3AED)',
+                                boxShadow: editingId
+                                    ? '0 4px 14px rgba(245,158,11,0.35)'
+                                    : '0 4px 14px rgba(139,92,246,0.35)',
+                                '&:hover': {
+                                    boxShadow: editingId
+                                        ? '0 6px 20px rgba(245,158,11,0.45)'
+                                        : '0 6px 20px rgba(139,92,246,0.45)',
+                                },
+                            }}
                         >
-                            {saving ? <CircularProgress size={24} color="inherit" /> : 'حفظ'}
+                            {saving ? <CircularProgress size={22} color="inherit" /> : (editingId ? 'حفظ التعديلات' : 'إنشاء الجدول')}
                         </Button>
                     </DialogActions>
                 </Dialog>
 
+                {/* Snackbar */}
                 <Snackbar
                     open={snackbar.open}
                     autoHideDuration={6000}
                     onClose={() => setSnackbar({ ...snackbar, open: false })}
                 >
-                    <Alert onClose={() => setSnackbar({ ...snackbar, open: false })} severity={snackbar.severity} sx={{ width: '100%', borderRadius: '12px', boxShadow: '0 4px 20px rgba(0,0,0,0.1)' }}>
+                    <Alert
+                        onClose={() => setSnackbar({ ...snackbar, open: false })}
+                        severity={snackbar.severity}
+                        sx={{ width: '100%', borderRadius: '12px', boxShadow: '0 4px 20px rgba(0,0,0,0.1)' }}
+                    >
                         {snackbar.message}
                     </Alert>
-            </Snackbar>
+                </Snackbar>
             </PageTransition>
         </PageContainer>
     );

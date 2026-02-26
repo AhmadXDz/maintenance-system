@@ -29,7 +29,7 @@ const QuickActionCard = ({
                 onClick={onClick}
                 sx={{
                     cursor: 'pointer',
-                    borderRadius: '24px',
+                    borderRadius: { xs: '16px', sm: '20px', md: '24px' },
                     border: '1px solid',
                     borderColor: alpha(color, 0.2),
                     position: 'relative',
@@ -37,7 +37,7 @@ const QuickActionCard = ({
                     background: `linear-gradient(145deg, #ffffff 0%, ${alpha(color, 0.03)} 100%)`,
                     transition: 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
                     height: '100%',
-                    minHeight: '180px',
+                    minHeight: { xs: '150px', sm: '170px', md: '180px' },
                     boxShadow: `0 4px 20px ${alpha(color, 0.08)}`,
                     '&:hover': {
                         borderColor: color,
@@ -75,22 +75,22 @@ const QuickActionCard = ({
                         {badge > 99 ? '99+' : badge}
                     </Box>
                 )}
-                <CardContent sx={{ p: 3 }}>
+                <CardContent sx={{ p: { xs: 2, sm: 2.5, md: 3 } }}>
                     <Box
                         className="action-icon"
                         sx={{
-                            width: 64,
-                            height: 64,
-                            borderRadius: '20px',
+                            width: { xs: 52, sm: 58, md: 64 },
+                            height: { xs: 52, sm: 58, md: 64 },
+                            borderRadius: { xs: '16px', sm: '18px', md: '20px' },
                             bgcolor: alpha(color, 0.1),
                             display: 'flex',
                             alignItems: 'center',
                             justifyContent: 'center',
-                            mb: 2.5,
+                            mb: { xs: 1.5, sm: 2, md: 2.5 },
                             color: color,
                             transition: 'all 0.3s ease',
                             '& svg': {
-                                fontSize: 32
+                                fontSize: { xs: 28, sm: 30, md: 32 }
                             }
                         }}
                     >
@@ -100,14 +100,14 @@ const QuickActionCard = ({
                         variant="h6" 
                         fontWeight="700" 
                         gutterBottom
-                        sx={{ color: 'text.primary' }}
+                        sx={{ color: 'text.primary', fontSize: { xs: '1rem', sm: '1.15rem', md: '1.25rem' } }}
                     >
                         {title}
                     </Typography>
                     <Typography 
                         variant="body2" 
                         color="text.secondary"
-                        sx={{ lineHeight: 1.6 }}
+                        sx={{ lineHeight: 1.6, fontSize: { xs: '0.8rem', sm: '0.85rem', md: '0.875rem' } }}
                     >
                         {description}
                     </Typography>

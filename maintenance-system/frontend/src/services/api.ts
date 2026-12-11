@@ -1,6 +1,10 @@
 import axios from 'axios';
 
-let API_URL = import.meta.env.VITE_API_URL || 'http://localhost:3000/api';
+const configuredApiUrl = import.meta.env.VITE_API_URL?.trim();
+const isLocalBrowser = ['localhost', '127.0.0.1'].includes(window.location.hostname);
+
+let API_URL = configuredApiUrl
+    || (isLocalBrowser ? 'http://localhost:3000' : window.location.origin);
 
 // ضمان وجود /api في نهاية الرابط إذا لم يكن موجوداً
 if (API_URL && !API_URL.endsWith('/api') && !API_URL.includes('/api/')) {
@@ -9,6 +13,7 @@ if (API_URL && !API_URL.endsWith('/api') && !API_URL.includes('/api/')) {
 
 const axiosInstance = axios.create({
     baseURL: API_URL,
+    timeout: 15000,
     headers: {
         'Content-Type': 'application/json',
         'bypass-tunnel-reminder': 'true',

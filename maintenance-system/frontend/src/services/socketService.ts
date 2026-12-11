@@ -2,7 +2,10 @@ import { io, Socket } from 'socket.io-client';
 import { type Request } from './requestService';
 import { type Notification } from './notificationService';
 
-const SOCKET_URL = import.meta.env.VITE_SOCKET_URL || 'http://localhost:3000';
+const configuredSocketUrl = import.meta.env.VITE_SOCKET_URL?.trim();
+const isLocalBrowser = ['localhost', '127.0.0.1'].includes(window.location.hostname);
+const SOCKET_URL = configuredSocketUrl
+    || (isLocalBrowser ? 'http://localhost:3000' : window.location.origin);
 
 class SocketService {
     private socket: Socket | null = null;

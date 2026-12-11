@@ -65,8 +65,14 @@ const Login = () => {
             login(res.data.user, res.data.token, res.data.refreshToken);
             navigate('/');
         } catch (err) {
-            const e = err as { response?: { data?: { message?: string } } };
-            setError(e.response?.data?.message || 'فشل تسجيل الدخول');
+            const e = err as { code?: string; response?: { data?: { message?: string } } };
+            if (e.code === 'ECONNABORTED') {
+                setError('استغرق الاتصال بالخادم وقتاً طويلاً. تحقق من اتصال الشبكة وحاول مجدداً.');
+            } else if (!e.response) {
+                setError('تعذر الاتصال بالخادم. تحقق من تشغيل الخادم أو إعداد رابط API.');
+            } else {
+                setError(e.response.data?.message || 'فشل تسجيل الدخول');
+            }
         } finally { setLoading(false); }
     };
 
@@ -77,8 +83,14 @@ const Login = () => {
             login(res.data.user, res.data.token, res.data.refreshToken);
             navigate('/');
         } catch (err) {
-            const e = err as { response?: { data?: { message?: string } } };
-            setError(e.response?.data?.message || 'اسم المستخدم أو كلمة المرور غير صحيحة');
+            const e = err as { code?: string; response?: { data?: { message?: string } } };
+            if (e.code === 'ECONNABORTED') {
+                setError('استغرق الاتصال بالخادم وقتاً طويلاً. تحقق من اتصال الشبكة وحاول مجدداً.');
+            } else if (!e.response) {
+                setError('تعذر الاتصال بالخادم. تحقق من تشغيل الخادم أو إعداد رابط API.');
+            } else {
+                setError(e.response.data?.message || 'اسم المستخدم أو كلمة المرور غير صحيحة');
+            }
         } finally { setLoading(false); }
     };
 
@@ -105,8 +117,12 @@ const Login = () => {
             setRegisterForm({ username:'', email:'', password:'', confirmPassword:'', fullName:'', department:'', phone:'' });
             setTimeout(() => setTabValue(0), 3000);
         } catch (err) {
-            const e = err as { response?: { data?: { message?: string; errors?: Array<{ field: string; message: string }> } } };
-            if (e.response?.data?.errors?.length) {
+            const e = err as { code?: string; response?: { data?: { message?: string; errors?: Array<{ field: string; message: string }> } } };
+            if (e.code === 'ECONNABORTED') {
+                setError('استغرق الاتصال بالخادم وقتاً طويلاً. تحقق من اتصال الشبكة وحاول مجدداً.');
+            } else if (!e.response) {
+                setError('تعذر الاتصال بالخادم. تحقق من تشغيل الخادم أو إعداد رابط API.');
+            } else if (e.response.data?.errors?.length) {
                 setError(e.response.data.errors.map((x) => `${x.field}: ${x.message}`).join('\n'));
             } else {
                 setError(e.response?.data?.message || 'فشل في إنشاء الحساب');

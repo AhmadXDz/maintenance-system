@@ -33,8 +33,8 @@ services:
       - "3000:3000"
     environment:
       NODE_ENV: production
-      DATABASE_URL: postgresql://postgres:postgres@postgres:5432/maintenance_db
-      JWT_SECRET: ${JWT_SECRET:-your-super-secret-jwt-key-change-this-in-production}
+      DATABASE_URL: ${DATABASE_URL:-postgresql://postgres:postgres@postgres:5432/maintenance_db}
+      JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET in the environment}
       PORT: 3000
       CORS_ORIGIN: http://localhost:5173
     depends_on:

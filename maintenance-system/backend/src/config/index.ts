@@ -4,9 +4,9 @@ dotenv.config();
 export const config = {
     port: process.env.PORT || 3000,
     nodeEnv: process.env.NODE_ENV || 'development',
-    jwtSecret: process.env.JWT_SECRET || 'your-secret-key',
+    jwtSecret: process.env.JWT_SECRET || 'development-only-change-me',
     jwtExpire: process.env.JWT_EXPIRE || '7d',
-    refreshTokenSecret: process.env.REFRESH_TOKEN_SECRET || 'your-refresh-secret-key',
+    refreshTokenSecret: process.env.REFRESH_TOKEN_SECRET || 'development-only-refresh-change-me',
     refreshTokenExpire: process.env.REFRESH_TOKEN_EXPIRE || '30d',
     corsOrigin: process.env.CORS_ORIGIN || 'http://localhost:5173',
     uploadPath: process.env.UPLOAD_PATH || './uploads',

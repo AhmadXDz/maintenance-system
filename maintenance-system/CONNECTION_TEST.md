@@ -3,13 +3,13 @@
 دعني أجرب بدائل مختلفة:
 
 ## الخيار 1: PostgreSQL 18 على منفذ 5433
-DATABASE_URL="postgresql://postgres:<REMOVED_PASSWORD>@localhost:5433/maintenance_db?schema=public"
+DATABASE_URL="postgresql://postgres:<YOUR_PASSWORD>@localhost:5433/maintenance_db?schema=public"
 
 ## الخيار 2: PostgreSQL 17 على منفذ 5432
-DATABASE_URL="postgresql://postgres:<REMOVED_PASSWORD>@localhost:5432/maintenance_db?schema=public"
+DATABASE_URL="postgresql://postgres:<YOUR_PASSWORD>@localhost:5432/maintenance_db?schema=public"
 
 ## الخيار 3: PostgreSQL 17 على منفذ 5434
-DATABASE_URL="postgresql://postgres:<REMOVED_PASSWORD>@localhost:5434/maintenance_db?schema=public"
+DATABASE_URL="postgresql://postgres:<YOUR_PASSWORD>@localhost:5434/maintenance_db?schema=public"
 
 ---
 
